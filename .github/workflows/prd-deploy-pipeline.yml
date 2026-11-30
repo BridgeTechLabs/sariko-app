@@ -8,9 +8,38 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
+    permissions:
+      contents: read
+      actions: read   # gh run list in the gate
     steps:
       - name: Check out repo
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history + tags for the gate
+
+      # Gate: every commit new on main since the last successful PROD run must have run on DEV (an ancestor of the
+      # last green DEV run) and be approved by QA (inside a prod-ok-* tag). Red stops before db push and image push.
+      # Emergency: a prod-hotfix-* tag containing the commit skips both checks (QA reviews it within 24 hours).
+      - name: Gate (ran on DEV, approved by QA)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=$(gh run list -w prd-deploy-pipeline.yml -b main -s success -L 1 --json headSha -q '.[0].headSha')
+          git cat-file -e "${base:-none}^{commit}" 2>/dev/null || base="$GITHUB_SHA^1"
+          dev=$(gh run list -w dev-deploy-pipeline.yml -b develop -s success -L 1 --json headSha -q '.[0].headSha')
+          [ -n "$dev" ] || { echo "::error::no successful DEV run"; exit 1; }
+          commits=$(git rev-list --no-merges "$base..$GITHUB_SHA") || { echo "::error::cannot list commits $base..$GITHUB_SHA"; exit 1; }
+          [ -n "$commits" ] || { echo "no new commits"; exit 0; }
+          echo "commits $base..$GITHUB_SHA, last green DEV run $dev"
+          bad=0
+          for c in $commits; do
+            hot=$(git tag -l 'prod-hotfix-*' --contains "$c")
+            if [ -n "$hot" ]; then echo "::warning::$c skips the gate through ${hot//$'\n'/ }"; continue; fi
+            git merge-base --is-ancestor "$c" "$dev" || { echo "::error::$c has not run on DEV: merge integration into develop and wait for the DEV pipeline"; bad=1; }
+            [ -n "$(git tag -l 'prod-ok-*' --contains "$c")" ] || { echo "::error::$c: QA has not approved this commit (no prod-ok-* tag contains it)"; bad=1; }
+          done
+          exit $bad
 
       - name: Build image
         run: docker build --platform linux/amd64 -t sariko/sariko-backend:${GITHUB_SHA::7} backend
