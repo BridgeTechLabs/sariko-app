@@ -623,6 +623,9 @@
     },
     "seller_home": {
         "push_reminder": "Bật thông báo để không lỡ đơn",
+        "studio_new": "MỚI",
+        "studio_sub": "Ảnh và bài đăng AI cho người bán",
+        "studio_open_failed": "Không mở được {name}, thử lại",
         "not_available": "Chưa có",
         "deadline_auto_cancel": "Tự hủy sau {wait} nếu chưa nhận",
         "deadline_auto_cancel_now": "Sắp tự hủy",

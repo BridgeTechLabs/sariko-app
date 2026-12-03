@@ -142,6 +142,7 @@ def get_seller_info(user=Depends(verify_token)):
             "open_now": is_open_now(profile.get("is_open"), profile.get("weekly_hours"), seller_id=profile["id"]),
             "rating_avg": profile.get("rating_avg"),
             "rating_count": profile.get("rating_count") or 0,
+            "is_listed": profile.get("is_listed") is True,   # shown to buyers: the Home AI Studio card needs it
         }
     except HTTPException:
         raise

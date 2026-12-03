@@ -67,7 +67,7 @@ class DAOSellerProfiles(DAOBase):
             result = (
                 self._supabase_client
                 .table(self._table_name)
-                .select("id, store_name, slug, avatar_url, address, phone, lat, lon, rating_avg, rating_count, is_open, weekly_hours, opened_at, description")
+                .select("id, store_name, slug, avatar_url, address, phone, lat, lon, rating_avg, rating_count, is_open, weekly_hours, opened_at, description, is_listed")
                 .eq("user_id", user_id)
                 .maybe_single()
                 .execute()
@@ -77,6 +77,14 @@ class DAOSellerProfiles(DAOBase):
         except Exception as e:
             raise Exception(f"error read_seller_profile_by_user_id: {e}")
     
+    def is_slug_listed(self, slug: str) -> bool:
+        """Whether the store with this slug is shown to buyers (is_listed, as /sellers/founding)."""
+        try:
+            result = self._supabase_client.table(self._table_name).select("is_listed").eq("slug", slug).maybe_single().execute()
+            return bool(result and result.data and result.data["is_listed"])
+        except Exception as e:
+            raise Exception(f"error is_slug_listed: {e}")
+
     def read_seller_coords_by_id(self, seller_id: str):
         try:
             result = (
