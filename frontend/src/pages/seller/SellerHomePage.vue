@@ -5,6 +5,7 @@ import { useDashboardStore } from '@/stores/seller/dashboardStore';
 import { useAccountV2Store } from '@/stores/v2/account/accountStore';
 import LayoutSellerHome from '@/layouts/seller/LayoutSellerHome.vue';
 import SellerGreeting from '@/components/seller-home/SellerGreeting.vue';
+import SellerStudioCard from '@/components/seller-home/SellerStudioCard.vue';
 import SellerStatsGrid from '@/components/seller-home/SellerStatsGrid.vue';
 import ActionOrdersList from '@/components/seller-home/ActionOrdersList.vue';
 import ProfileCompletionBanner from '@/components/seller-profile/ProfileCompletionBanner.vue';
@@ -12,7 +13,7 @@ import ProfileCompletionBanner from '@/components/seller-profile/ProfileCompleti
 export default {
     name: 'SellerHomePage',
 
-    components: { LayoutSellerHome, SellerGreeting, SellerStatsGrid, ActionOrdersList, BellRing, ProfileCompletionBanner },
+    components: { LayoutSellerHome, SellerGreeting, SellerStudioCard, SellerStatsGrid, ActionOrdersList, BellRing, ProfileCompletionBanner },
 
     data() {
         return {
@@ -85,6 +86,7 @@ export default {
         <template #Header>
             <ProfileCompletionBanner />
             <SellerGreeting />
+            <SellerStudioCard />
         </template>
 
         <template #Stats>
