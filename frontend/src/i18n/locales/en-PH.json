@@ -623,6 +623,9 @@
     },
     "seller_home": {
         "push_reminder": "Turn on notifications so you don't miss orders",
+        "studio_new": "NEW",
+        "studio_sub": "AI photos and captions for sellers",
+        "studio_open_failed": "Couldn't open {name}, try again",
         "not_available": "N/A",
         "deadline_auto_cancel": "Auto-cancels in {wait} if not accepted",
         "deadline_auto_cancel_now": "About to auto-cancel",

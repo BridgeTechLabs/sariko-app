@@ -94,10 +94,16 @@ export const useDashboardStore = defineStore("dashboardStore", {
                     open_now: res.open_now,        // switch + hours: what buyers see
                     rating_avg: res.rating_avg,
                     rating_count: res.rating_count,
+                    is_listed: res.is_listed,      // shown to buyers: the AI Studio card needs it
                 }
             } catch (e) {
                 console.error('dashboardStore - fetchSellerInfo -', e)
             }
+        },
+
+        // studio-integration QĐ-4: a code the AI Studio site trades for this store. Throws.
+        async fetchStudioLoginCode() {
+            return (await apiSellerDashboard.getStudioLoginCode()).code
         },
 
         // GET /sellers/me/earnings: kept here so the Me preview and the Earnings page show it at once. Throws.
