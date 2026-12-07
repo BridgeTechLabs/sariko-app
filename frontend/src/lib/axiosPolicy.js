@@ -232,7 +232,8 @@ export const setUpAxiosPolicy = () => {
                 }
 
                 default: {
-                    if (!config._silent) toast(apiErrorMessage(data));
+                    // a refused voucher is said above the cart's pay button (TotalAmounts), not twice
+                    if (!config._silent && !data?.detail?.code?.startsWith('voucher_')) toast(apiErrorMessage(data));
                 }
             }
 

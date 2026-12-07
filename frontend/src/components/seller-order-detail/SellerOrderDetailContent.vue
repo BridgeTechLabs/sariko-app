@@ -299,7 +299,7 @@ export default {
             </div>
             <div class="item-row total-row">
                 <span>{{ $t('seller_order_detail.label_total') }}</span>
-                <span>{{ fmt(order.total_amount) }}</span>
+                <span>{{ fmt(order.subtotal + (order.delivery_fee || 0)) }}</span>
             </div>
         </div>
 

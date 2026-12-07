@@ -69,6 +69,12 @@ const routes = [
         component: () => import('@/pages/PaskulitanPage.vue'),
     },
     {
+        // The link in the Paskulitan email (#<token>). No sign-in: the token alone says whose vouchers to open.
+        path: '/vouchers/activate',
+        name: 'voucher-activate',
+        component: () => import('@/pages/VoucherActivatePage.vue'),
+    },
+    {
         path: '/sellers',
         name: 'all-sellers',
         component: () => import('@/pages/AllSellersPage.vue'),
@@ -243,6 +249,12 @@ const routes = [
         path: '/account/language',
         name: 'account-language',
         component: () => import('@/pages/LanguagePage.vue'),
+        meta: { requiresAuth: true }
+    },
+    {
+        path: '/account/vouchers',
+        name: 'account-vouchers',
+        component: () => import('@/pages/VouchersPage.vue'),
         meta: { requiresAuth: true }
     },
     {

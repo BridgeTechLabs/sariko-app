@@ -101,7 +101,7 @@ export default {
                     code: orderCode(order.id),
                     customerName: order.receiver_name || order.users?.name || order.users?.email || this.$t('seller_orders.customer_fallback'),
                     items: order.order_items || [],
-                    totalText: new Intl.NumberFormat('vi-VN').format(order.total_amount || 0) + ' ₫',
+                    totalText: new Intl.NumberFormat('vi-VN').format(order.subtotal + (order.delivery_fee || 0)) + ' ₫',   // full value, without the buyer's voucher
                     time: formatVnTime(order.created_at, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
                     nextLabel: STATUS_NEXT[order.status] === 'confirmed' ? this.$t('seller_home.action_accept') : this.$t('seller_home.action_ready_delivery'),
                     readyWaitMinutes: minutesUntilReady(order, this.now),
