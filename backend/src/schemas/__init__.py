@@ -9,6 +9,7 @@ Dùng qua namespace `Schema` để chỗ gọi không phải liệt kê từng i
 from schemas.request_upload_image import RequestUploadImage
 from schemas.request_studio_whoami import RequestStudioWhoami
 from schemas.request_paskulitan import RequestPaskulitanSignup, RequestPaskulitanRegister
+from schemas.request_activate_vouchers import RequestActivateVouchers
 
 # Cart API
 from schemas.request_read_cart_items import RequestReadCartItems
@@ -113,3 +114,4 @@ class Schema:
 
     RequestPaskulitanSignup = RequestPaskulitanSignup
     RequestPaskulitanRegister = RequestPaskulitanRegister
+    RequestActivateVouchers = RequestActivateVouchers

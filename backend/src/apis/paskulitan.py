@@ -86,13 +86,18 @@ def _require_open(settings: dict, dao: DAOCampaignRegistrations) -> None:
         raise _error(403, "not_open", "Registration is not open")
 
 
+def voucher_dates(settings: dict) -> tuple:
+    """(valid_from, valid_until) as "YYYY-MM-DD", or (None, None) until both are announced (NO_DATE, QA 1b #7).
+    The one place the dates are read: this page and the vouchers themselves (apis/vouchers.py)."""
+    valid = tuple(shown_date(settings[k]) for k in ("paskulitan_voucher_valid_from", "paskulitan_voucher_valid_until"))
+    return (None, None) if None in valid else valid
+
+
 @router.get("/status")
 def status(locale: str = "en-PH"):
     settings = DAOAdminConfig().get_positive_ints(SETTINGS_DEFAULTS)
     state, opens, closes = _state(settings, DAOCampaignRegistrations())
-    valid = [shown_date(settings[k]) for k in ("paskulitan_voucher_valid_from", "paskulitan_voucher_valid_until")]
-    if None in valid:   # only one of the two set: show no dates
-        valid = [None, None]
+    valid = voucher_dates(settings)
     return {
         "state": state,
         "opens_on": opens.isoformat(),

@@ -12,6 +12,7 @@ from fastapi import (
 
 from apis.complaints import complaints_for_order
 from apis.deliveries import quote_trip
+from apis.vouchers import apply_voucher, cancelled_voucher
 from core.auth import verify_token
 from core.phone import to_e164_vn
 from core.store_hours import VN_TZ
@@ -297,26 +298,38 @@ def create_order(request: Schema.RequestCreateOrder, user=Depends(verify_token))
     commission_rate = seller_info["commission_rate"]
     vat_rate = DAOAdminConfig().get_tax_rate("vat_rate")
     amounts = order_amounts(cart_items, commission_rate, vat_rate, delivery_fee)
+    voucher = {}
+    if request.voucher_id:   # commission / VAT / payout stay on the full subtotal (QĐ-V8); only what VNPay takes drops
+        voucher = apply_voucher(str(request.voucher_id), user_id, seller_info, amounts["subtotal"], delivery_fee,
+                                receiver.get("receiver_phone"))
+        amounts["total_amount"] -= voucher["discount_amount"]
 
-    # 4. Create order (include delivery fields if present)
-    order = dao_orders.create_order(
-        user_id=user_id,
-        seller_id=cart["seller_id"],
-        seller_user_id=seller_info["user_id"],
-        commission_rate=commission_rate,
-        vat_rate=vat_rate,
-        **amounts,
-        delivery_method=request.delivery_method,
-        delivery_address=request.delivery_address,
-        note=request.note,
-        delivery_lat=request.delivery_lat,
-        delivery_lon=request.delivery_lon,
-        delivery_fee=delivery_fee,
-        quotation_id=quotation_id,
-        delivery_appointment=appointment,
-        **receiver,
-        **order_ref(request, seller_info, datetime.now(timezone.utc)),
-    )
+    # 4. Create order (include delivery fields if present). Voucher, discount and total go in this one insert (D1).
+    try:
+        order = dao_orders.create_order(
+            user_id=user_id,
+            seller_id=cart["seller_id"],
+            seller_user_id=seller_info["user_id"],
+            commission_rate=commission_rate,
+            vat_rate=vat_rate,
+            **amounts,
+            delivery_method=request.delivery_method,
+            delivery_address=request.delivery_address,
+            note=request.note,
+            delivery_lat=request.delivery_lat,
+            delivery_lon=request.delivery_lon,
+            delivery_fee=delivery_fee,
+            quotation_id=quotation_id,
+            delivery_appointment=appointment,
+            **receiver,
+            **order_ref(request, seller_info, datetime.now(timezone.utc)),
+            **voucher,
+        )
+    except Exception as e:   # another order not cancelled holds this voucher (2 tabs, a retry): no order is made
+        if voucher and "orders_voucher_live" in str(e):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={
+                "code": "voucher_in_use", "message": "This voucher is already used on another order"})
+        raise
 
     if not order:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create order")
@@ -409,6 +422,7 @@ def get_order_detail(order_id: str, user=Depends(verify_token)):
     confirm = confirm_by(order)
     order["confirm_by"] = confirm.isoformat() if confirm else None   # A29
     order |= complaints_for_order(order, user["id"], "buyer")   # T35
+    order |= cancelled_voucher(order)
     return {"success": True, "order": order}
 
 

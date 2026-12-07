@@ -2,6 +2,7 @@ import math
 import re
 from datetime import datetime
 from typing import Any, Literal, Optional
+from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 # The AI Studio post a buyer came from (docs/dev/20261123-studio-integration QĐ-1), same patterns as the orders CHECKs
@@ -27,6 +28,7 @@ class RequestCreateOrder(BaseModel):
     ref_source: Any = None
     ref_slug: Any = None
     ref_at: Any = None   # ms since epoch: the buyer's last tap on the post link
+    voucher_id: Optional[UUID] = None   # the only voucher field: the server computes the discount (flow 20261207-voucher)
 
     @field_validator("ref_code", "ref_source", "ref_slug", "ref_at", mode="before")
     @classmethod
