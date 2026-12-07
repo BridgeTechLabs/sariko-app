@@ -1489,5 +1489,36 @@
             "admin_cancel": "Sariko đã huỷ đơn",
             "payment_timeout": "Khách không thanh toán kịp"
         }
+    },
+    "paskulitan_page": {
+        "event_name": "Paskulitan 2026",
+        "credits_heading": "{amount} credit SariKo",
+        "offer_vouchers": "{count} voucher, mỗi voucher {voucher}",
+        "offer_min_order": "Mỗi đơn từ {min} dùng 1 voucher",
+        "offer_any_seller": "Dùng ở mọi quán trên SariKo",
+        "email_desc": "Khi credit dùng được, SariKo sẽ email cho bạn.",
+        "button_get_credits": "Nhận credit",
+        "sign_in_prompt": "Đã có tài khoản SariKo?",
+        "link_sign_in": "Đăng nhập",
+        "signed_in_as": "Đang đăng nhập: {email}",
+        "done_heading": "Đăng ký hoàn tất",
+        "done_email": "SariKo sẽ email tới {email} khi credit dùng được",
+        "done_account": "Tài khoản SariKo của bạn dùng được ngay",
+        "button_browse": "Xem món",
+        "button_register_another": "Đăng ký cho người khác",
+        "not_yet_heading": "Mở đăng ký từ {date}",
+        "not_yet_desc": "Bạn đã có thể đặt món ở các quán SariKo.",
+        "closed_heading": "Hết hạn đăng ký",
+        "closed_thanks": "Cảm ơn bạn đã tham gia Paskulitan",
+        "closed_order": "Bạn vẫn đặt món ở các quán SariKo được",
+        "full_heading": "Hết suất",
+        "full_desc": "Bạn vẫn đặt món ở các quán SariKo được.",
+        "error_already_registered": "Email này đã đăng ký nhận credit rồi.",
+        "error_email_taken": "Email này đã có tài khoản SariKo. Đăng nhập để nhận credit.",
+        "error_email_invalid": "Kiểm tra lại địa chỉ email.",
+        "error_captcha": "Thử lại bước kiểm tra nhé.",
+        "error_network": "Không kết nối được. Thử lại nhé.",
+        "error_generic": "Có lỗi xảy ra. Thử lại nhé.",
+        "error_load": "Không tải được trang. Thử lại nhé."
     }
 }
