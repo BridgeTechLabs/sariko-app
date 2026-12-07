@@ -160,8 +160,23 @@ def test_status_numbers_come_from_settings(client, fake):
     FakeConfig.raw = {"paskulitan_voucher_vnd": 25000}
     body = client.get("/paskulitan/status", params={"locale": "vi"}).json()
     assert body == {"state": "open", "opens_on": "2026-12-08", "closes_on": "2026-12-20", "voucher_vnd": 25000,
-                    "voucher_count": 5, "min_order_vnd": 150000, "consent_text": paskulitan.CONSENT_TEXT["vi"]}
+                    "voucher_count": 5, "voucher_valid_from": None, "voucher_valid_until": None,
+                    "consent_text": paskulitan.CONSENT_TEXT["vi"]}
     assert client.get("/paskulitan/status", params={"locale": "xx"}).json()["consent_text"] == paskulitan.CONSENT_TEXT["en-PH"]
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ({}, (None, None)),                                                                          # TC-30 not set
+    ({"paskulitan_voucher_valid_from": 99991231, "paskulitan_voucher_valid_until": 99991231}, (None, None)),
+    ({"paskulitan_voucher_valid_from": 20261214, "paskulitan_voucher_valid_until": 20270301},
+     ("2026-12-14", "2027-03-01")),                                                              # TC-31
+    ({"paskulitan_voucher_valid_from": 20261214}, (None, None)),                                 # TC-32 only one set
+])
+def test_tc30_32_voucher_dates(client, fake, raw, expected):
+    FakeConfig.raw = raw
+    body = client.get("/paskulitan/status").json()
+    assert (body["voucher_valid_from"], body["voucher_valid_until"]) == expected
+    assert "min_order_vnd" not in body                                                           # TC-33
 
 
 def test_tc8_register_twice_then_me(client, fake):

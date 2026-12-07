@@ -1,11 +1,11 @@
 <script>
-import { Mail, ShoppingBag, Store, Ticket } from 'lucide-vue-next'
+import { CalendarDays, Mail, ShoppingBag, Store, Ticket } from 'lucide-vue-next'
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher.vue'
 import { usePaskulitanStore } from '@/stores/paskulitan/paskulitanStore'
 import { formatVnd } from '@/utils/priceDisplay'
 
 export default {
-    components: { LanguageSwitcher, Mail, ShoppingBag, Store, Ticket },
+    components: { CalendarDays, LanguageSwitcher, Mail, ShoppingBag, Store, Ticket },
 
     computed: {
         store() {
@@ -51,8 +51,9 @@ export default {
             <div class="offer">
                 <ul class="offer-list">
                     <li><Ticket :size="18" aria-hidden="true" />{{ $t('paskulitan_page.offer_vouchers', { count: s.voucher_count, voucher: formatVnd(s.voucher_vnd) }) }}</li>
-                    <li><ShoppingBag :size="18" aria-hidden="true" />{{ $t('paskulitan_page.offer_min_order', { min: formatVnd(s.min_order_vnd) }) }}</li>
+                    <li><ShoppingBag :size="18" aria-hidden="true" />{{ $t('paskulitan_page.offer_per_order') }}</li>
                     <li><Store :size="18" aria-hidden="true" />{{ $t('paskulitan_page.offer_any_seller') }}</li>
+                    <li v-if="store.voucherDates"><CalendarDays :size="18" aria-hidden="true" />{{ $t('paskulitan_page.voucher_dates', store.voucherDates) }}</li>
                 </ul>
                 <div v-if="s.state === 'open' && !store.registered" class="offer-note">
                     <Mail :size="16" aria-hidden="true" />{{ $t('paskulitan_page.email_desc') }}

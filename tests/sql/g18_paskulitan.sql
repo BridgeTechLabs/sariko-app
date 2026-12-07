@@ -7,7 +7,8 @@ begin;
 \ir ../../backend/supabase/migrations/20261207110000_paskulitan_registrations.sql
 \ir ../../backend/supabase/migrations/20261207110000_paskulitan_registrations.sql
 select pg_temp.expect('TC-7 six settings', 6::bigint,
-  (select count(*) from public.admin_settings where key like 'paskulitan\_%'));
+  (select count(*) from public.admin_settings where key in ('paskulitan_signup_cap', 'paskulitan_open_from',
+   'paskulitan_open_until', 'paskulitan_voucher_vnd', 'paskulitan_voucher_count', 'paskulitan_min_order_vnd')));
 
 create temp table g18 as select i, pg_temp.t_user('g18 ' || i) as uid from generate_series(1, 10) i;
 

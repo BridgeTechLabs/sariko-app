@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from apis.onboarding import _error, _verify_turnstile
 from core.auth import verify_token
 from core.client_ip import client_ip
+from core.launch import NO_DATE, shown_date
 from core.store_hours import VN_TZ
 from dao.dao_admin_config import DAOAdminConfig
 from dao.dao_campaign_registrations import DAOCampaignRegistrations
@@ -27,7 +28,8 @@ SETTINGS_DEFAULTS = {
     "paskulitan_open_until": 20261220,    # YYYYMMDD, Vietnam time, until 23:59
     "paskulitan_voucher_vnd": 20000,
     "paskulitan_voucher_count": 5,
-    "paskulitan_min_order_vnd": 150000,
+    "paskulitan_voucher_valid_from": NO_DATE,    # YYYYMMDD, Vietnam time; NO_DATE = not announced
+    "paskulitan_voucher_valid_until": NO_DATE,
 }
 
 # Legal text, not a parameter: the row keeps the sentence it was given, so changing it here leaves old rows as they were.
@@ -88,13 +90,17 @@ def _require_open(settings: dict, dao: DAOCampaignRegistrations) -> None:
 def status(locale: str = "en-PH"):
     settings = DAOAdminConfig().get_positive_ints(SETTINGS_DEFAULTS)
     state, opens, closes = _state(settings, DAOCampaignRegistrations())
+    valid = [shown_date(settings[k]) for k in ("paskulitan_voucher_valid_from", "paskulitan_voucher_valid_until")]
+    if None in valid:   # only one of the two set: show no dates
+        valid = [None, None]
     return {
         "state": state,
         "opens_on": opens.isoformat(),
         "closes_on": closes.isoformat(),
         "voucher_vnd": settings["paskulitan_voucher_vnd"],
         "voucher_count": settings["paskulitan_voucher_count"],
-        "min_order_vnd": settings["paskulitan_min_order_vnd"],
+        "voucher_valid_from": valid[0],
+        "voucher_valid_until": valid[1],
         "consent_text": CONSENT_TEXT.get(locale, CONSENT_TEXT["en-PH"]),
     }
 
