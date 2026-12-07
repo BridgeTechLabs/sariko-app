@@ -96,7 +96,11 @@
         "options_max": "At most {max} option in one group | At most {max} options in one group",
         "extra_price_max": "An option's extra price is above the limit",
         "option_name_taken": "Two options have the same name",
-        "group_in_use": "Remove this group from its dishes first"
+        "group_in_use": "Remove this group from its dishes first",
+        "voucher_in_use": "This voucher is already used on another order. Pay without it or pick another one.",
+        "voucher_phone_used": "This phone number already used vouchers on another account.",
+        "voucher_phone_limit": "This account has already used vouchers with the most phone numbers allowed.",
+        "voucher_not_applicable": "This voucher can't be used on this order."
     },
     "breadcrumbs": {
         "cart_page": "Cart",
@@ -112,7 +116,8 @@
         "change_password_page": "Change Password",
         "forgot_password_page": "Forgot Password",
         "reset_password_page": "New Password",
-        "orders_page": "My Orders"
+        "orders_page": "My Orders",
+        "vouchers_page": "My vouchers"
     },
     "common": {
         "duration_minutes": "{m} min",
@@ -354,7 +359,16 @@
         "empty_button": "Browse Sellers",
         "note_label": "Note",
         "note_placeholder": "Allergies, spice level, gate code...",
-        "choose_again": "Choose again"
+        "choose_again": "Choose again",
+        "voucher": {
+            "label": "Voucher",
+            "note_dishes_only": "Vouchers cover dishes only, not delivery. {amount} of this voucher will not be used.",
+            "note_unused": "{amount} of this voucher will not be used: VNPay needs a small minimum payment.",
+            "picker_title": "Paskulitan vouchers",
+            "hint_choose": "Select a voucher",
+            "discount_line": "{amount} off this order",
+            "button_confirm": "OK"
+        }
     },
     "checkout_page": {
         "section_cart_review": {
@@ -389,7 +403,8 @@
         "seller_badge": "Seller",
         "info_email": "Email",
         "info_phone": "Phone",
-        "info_language": "Language"
+        "info_language": "Language",
+        "menu_label_vouchers": "My vouchers"
     },
     "edit_profile_page": {
         "label_name": "Full name",
@@ -542,7 +557,10 @@
         "error_payment_failed": "Payment failed. Please try again.",
         "error_cancel_failed": "Failed to cancel order",
         "refund_pending": "Refund Processing",
-        "refund_processed": "Refund Completed"
+        "refund_processed": "Refund Completed",
+        "label_voucher": "Voucher",
+        "voucher_back": "Your voucher is back in My vouchers.",
+        "voucher_expired": "Your voucher expired on {date}."
     },
     "order_review": {
         "title": "Rate Your Order",
@@ -1519,5 +1537,30 @@
         "error_network": "Could not connect. Please try again.",
         "error_generic": "Something went wrong. Please try again.",
         "error_load": "Could not load this page. Please try again."
+    },
+    "voucher_wallet": {
+        "state_not_yet": "From {date}",
+        "state_ready": "Ready to use",
+        "state_on_hold": "On hold for order {code}",
+        "state_used": "Used on order {code}",
+        "state_expired": "Expired: {date}",
+        "error_load": "Couldn't load your vouchers.",
+        "empty_heading": "No vouchers yet",
+        "empty_hint": "Vouchers from SariKo events show up here.",
+        "activate_heading": "Activation email",
+        "activate_hint": "Open the link in our email to activate your vouchers.",
+        "badge_expires": "Expires: {date}"
+    },
+    "voucher_activate": {
+        "start_heading": "Paskulitan credits",
+        "start_text": "Tap the button to add your vouchers to your SariKo account.",
+        "button_activate": "Activate my credits",
+        "done_heading": "Your SariKo credits",
+        "done_text": "Activated for {email}. Your vouchers are in My vouchers.",
+        "button_browse": "Browse dishes",
+        "invalid_heading": "Invalid link",
+        "invalid_text": "This link is not valid. If it came from our email, please contact support.",
+        "button_support": "Contact support",
+        "error_network": "Couldn't reach SariKo. Check your connection and try again."
     }
 }

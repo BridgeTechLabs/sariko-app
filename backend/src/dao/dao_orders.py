@@ -82,7 +82,8 @@ class DAOOrders(DAOBase):
         delivery_fee: Optional[int] = None, quotation_id: Optional[str] = None,
         delivery_appointment=None, receiver_name: Optional[str] = None,
         receiver_phone: Optional[str] = None, delivery_note: Optional[str] = None,
-        ref_code: Optional[str] = None, ref_source: Optional[str] = None
+        ref_code: Optional[str] = None, ref_source: Optional[str] = None,
+        voucher_id: Optional[str] = None, discount_amount: Optional[Decimal] = None
     ):
         try:
             data = {
@@ -119,6 +120,9 @@ class DAOOrders(DAOBase):
             if ref_code is not None:   # only then: an order without a ref inserts exactly as before the columns existed (KT #2)
                 data["ref_code"] = ref_code
                 data["ref_source"] = ref_source
+            if voucher_id is not None:   # same: an order without a voucher inserts exactly as before
+                data["voucher_id"] = voucher_id
+                data["discount_amount"] = str(discount_amount)
 
             result = self._supabase_client.table(self._table_name) \
                 .insert(data) \
@@ -158,7 +162,7 @@ class DAOOrders(DAOBase):
     def read_order_by_id(self, order_id: str, user_id: str):
         try:
             result = self._supabase_client.table(self._table_name) \
-                .select("id, seller_id, status, total_amount, delivery_fee, payment_status, transaction_ref, ipn_data, payment_create_date, delivery_method, delivery_address, delivery_appointment, note, cancellation_reason, status_changed_at, created_at, paid_at, seller_profiles(store_name, slug, avatar_url, is_open, weekly_hours, opened_at), order_items(id, food_item_id, name_snapshot, price_snapshot, unit_label_snapshot, variant_name_snapshot, options_snapshot, quantity, food_items(image_url, preorder_day, stock)), refund_state, duplicate_refund") \
+                .select("id, seller_id, status, subtotal, discount_amount, voucher_id, total_amount, delivery_fee, payment_status, transaction_ref, ipn_data, payment_create_date, delivery_method, delivery_address, delivery_appointment, note, cancellation_reason, status_changed_at, created_at, paid_at, seller_profiles(store_name, slug, avatar_url, is_open, weekly_hours, opened_at), order_items(id, food_item_id, name_snapshot, price_snapshot, unit_label_snapshot, variant_name_snapshot, options_snapshot, quantity, food_items(image_url, preorder_day, stock)), refund_state, duplicate_refund") \
                 .eq("id", order_id) \
                 .eq("user_id", user_id) \
                 .maybe_single() \
@@ -171,7 +175,7 @@ class DAOOrders(DAOBase):
         except Exception as e:
             raise Exception(f"error read_order_by_id: {e}")
 
-    _SELLER_LIST_SELECT = "id, user_id, status, total_amount, delivery_fee, payment_status, delivery_method, delivery_address, delivery_appointment, note, receiver_name, receiver_phone, created_at, paid_at, status_changed_at, users{join}(name, phone, email), order_items(id, name_snapshot, price_snapshot, unit_label_snapshot, variant_name_snapshot, options_snapshot, quantity, food_items(preorder_day)), deliveries(status, created_at)"
+    _SELLER_LIST_SELECT = "id, user_id, status, subtotal, total_amount, delivery_fee, payment_status, delivery_method, delivery_address, delivery_appointment, note, receiver_name, receiver_phone, created_at, paid_at, status_changed_at, users{join}(name, phone, email), order_items(id, name_snapshot, price_snapshot, unit_label_snapshot, variant_name_snapshot, options_snapshot, quantity, food_items(preorder_day)), deliveries(status, created_at)"
 
     def read_orders_by_seller_id(self, seller_id: str, finished_since: datetime):
         """Running orders of any age + done / cancelled orders created since `finished_since` (UTC)."""
@@ -292,7 +296,7 @@ class DAOOrders(DAOBase):
     def read_order_by_id_for_seller(self, order_id: str, seller_id: str):
         try:
             result = self._supabase_client.table(self._table_name) \
-                .select("id, user_id, status, total_amount, delivery_fee, payment_status, transaction_ref, ipn_data, payment_create_date, delivery_method, delivery_address, delivery_appointment, note, receiver_name, receiver_phone, cancellation_reason, cancellation_note, created_at, paid_at, status_changed_at, users(name, email, phone), order_items(id, name_snapshot, price_snapshot, unit_label_snapshot, variant_name_snapshot, options_snapshot, quantity, food_items(preorder_day)), payments(method, type), refund_state") \
+                .select("id, user_id, status, subtotal, total_amount, delivery_fee, payment_status, transaction_ref, ipn_data, payment_create_date, delivery_method, delivery_address, delivery_appointment, note, receiver_name, receiver_phone, cancellation_reason, cancellation_note, created_at, paid_at, status_changed_at, users(name, email, phone), order_items(id, name_snapshot, price_snapshot, unit_label_snapshot, variant_name_snapshot, options_snapshot, quantity, food_items(preorder_day)), payments(method, type), refund_state") \
                 .eq("id", order_id) \
                 .eq("seller_id", seller_id) \
                 .maybe_single() \
@@ -402,7 +406,7 @@ class DAOOrders(DAOBase):
         """Read order by ID without user scoping (for IPN server-to-server)."""
         try:
             result = self._supabase_client.table(self._table_name) \
-                .select("id, user_id, seller_user_id, payment_status, payout_status, status, total_amount, transaction_ref, delivery_appointment, seller_profiles(store_name)") \
+                .select("id, user_id, seller_user_id, payment_status, payout_status, status, total_amount, discount_amount, transaction_ref, delivery_appointment, seller_profiles(store_name)") \
                 .eq("id", order_id) \
                 .maybe_single() \
                 .execute()

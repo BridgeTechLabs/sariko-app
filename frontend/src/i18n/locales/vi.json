@@ -96,7 +96,11 @@
         "options_max": "Mỗi nhóm tối đa {max} lựa chọn",
         "extra_price_max": "Giá cộng thêm của lựa chọn vượt mức cho phép",
         "option_name_taken": "Có 2 lựa chọn trùng tên",
-        "group_in_use": "Hãy gỡ nhóm này khỏi các món trước"
+        "group_in_use": "Hãy gỡ nhóm này khỏi các món trước",
+        "voucher_in_use": "Voucher này đang dùng cho một đơn khác. Hãy trả không dùng voucher hoặc chọn voucher khác.",
+        "voucher_phone_used": "Số điện thoại này đã dùng voucher ở một tài khoản khác.",
+        "voucher_phone_limit": "Tài khoản này đã dùng voucher với số điện thoại tối đa cho phép.",
+        "voucher_not_applicable": "Không dùng được voucher cho đơn này."
     },
     "breadcrumbs": {
         "cart_page": "Giỏ hàng",
@@ -112,7 +116,8 @@
         "change_password_page": "Đổi mật khẩu",
         "forgot_password_page": "Quên mật khẩu",
         "reset_password_page": "Mật khẩu mới",
-        "orders_page": "Đơn hàng của tôi"
+        "orders_page": "Đơn hàng của tôi",
+        "vouchers_page": "Voucher của tôi"
     },
     "common": {
         "duration_minutes": "{m} phút",
@@ -354,7 +359,16 @@
         "empty_button": "Xem người bán",
         "note_label": "Ghi chú",
         "note_placeholder": "Dị ứng, độ cay, mã cổng...",
-        "choose_again": "Chọn lại"
+        "choose_again": "Chọn lại",
+        "voucher": {
+            "label": "Voucher",
+            "note_dishes_only": "Voucher chỉ trừ tiền món, không trừ phí giao. {amount} của voucher này sẽ không được dùng.",
+            "note_unused": "{amount} của voucher này sẽ không được dùng: VNPay cần một khoản trả tối thiểu.",
+            "picker_title": "Voucher Paskulitan",
+            "hint_choose": "Chọn voucher",
+            "discount_line": "Giảm {amount} cho đơn này",
+            "button_confirm": "Đồng ý"
+        }
     },
     "checkout_page": {
         "section_cart_review": {
@@ -389,7 +403,8 @@
         "seller_badge": "Người bán",
         "info_email": "Email",
         "info_phone": "Số điện thoại",
-        "info_language": "Ngôn ngữ"
+        "info_language": "Ngôn ngữ",
+        "menu_label_vouchers": "Voucher của tôi"
     },
     "edit_profile_page": {
         "label_name": "Họ và tên",
@@ -542,7 +557,10 @@
         "error_payment_failed": "Thanh toán thất bại. Vui lòng thử lại.",
         "error_cancel_failed": "Hủy đơn thất bại",
         "refund_pending": "Hoàn tiền đang xử lý",
-        "refund_processed": "Đã hoàn tiền"
+        "refund_processed": "Đã hoàn tiền",
+        "label_voucher": "Voucher",
+        "voucher_back": "Voucher đã về lại Voucher của tôi.",
+        "voucher_expired": "Voucher đã hết hạn ngày {date}."
     },
     "order_review": {
         "title": "Đánh giá đơn hàng",
@@ -1522,5 +1540,30 @@
         "error_network": "Không kết nối được. Thử lại nhé.",
         "error_generic": "Có lỗi xảy ra. Thử lại nhé.",
         "error_load": "Không tải được trang. Thử lại nhé."
+    },
+    "voucher_wallet": {
+        "state_not_yet": "Từ {date}",
+        "state_ready": "Dùng được",
+        "state_on_hold": "Đang giữ cho đơn {code}",
+        "state_used": "Đã dùng cho đơn {code}",
+        "state_expired": "Hết hạn: {date}",
+        "error_load": "Không tải được voucher.",
+        "empty_heading": "Chưa có voucher",
+        "empty_hint": "Voucher từ các sự kiện của SariKo sẽ hiện ở đây.",
+        "activate_heading": "Thư kích hoạt",
+        "activate_hint": "Mở link trong thư SariKo gửi để kích hoạt voucher.",
+        "badge_expires": "HSD: {date}"
+    },
+    "voucher_activate": {
+        "start_heading": "Credit Paskulitan",
+        "start_text": "Bấm nút bên dưới để thêm voucher vào tài khoản SariKo của bạn.",
+        "button_activate": "Kích hoạt credit",
+        "done_heading": "Credit SariKo của bạn",
+        "done_text": "Đã kích hoạt cho {email}. Voucher nằm trong Voucher của tôi.",
+        "button_browse": "Xem món",
+        "invalid_heading": "Link không hợp lệ",
+        "invalid_text": "Link này không dùng được. Nếu link lấy từ thư SariKo, hãy liên hệ hỗ trợ.",
+        "button_support": "Liên hệ hỗ trợ",
+        "error_network": "Không kết nối được SariKo. Kiểm tra mạng rồi thử lại."
     }
 }
