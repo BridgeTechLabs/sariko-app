@@ -328,60 +328,62 @@ export const useAuthStore = defineStore("authStore", {
         },
 
         // auth actions
+        // Signs in and loads the account (profile, address, cart, orders). Throws; no toast, no redirect.
+        async signIn(email, password) {
+            const res = await apiAuth.authSignin(email, password);
+            if (!res?.session || !res?.user) throw new Error("No user data");
+
+            // Setting user triggers App.vue to load conversations — token must be stored first
+            const session = await waitForStoredSession(res.session.access_token);
+            this._setFromSession(session);
+            this.buyerInfoLoaded = false;
+
+            try {
+                const profile = await apiUsers.getProfile()
+                if (profile?.user && this.user) {
+                    if (profile.user.avatar_url) this.user.avatarUrl = profile.user.avatar_url
+                    if (profile.user.name) this.user.fullName = profile.user.name
+                    if (profile.user.phone) this.user.phone = profile.user.phone
+                    if (profile.user.seller_id) this.sellerId = profile.user.seller_id
+                    if (profile.user.is_seller !== undefined) {
+                        this.user.isSeller = profile.user.is_seller
+                        setStoredRole(this.user.id, profile.user.is_seller)
+                    }
+                    applyLocale(profile.user.preferred_language)
+                }
+            } catch (e) {
+                console.error(`authStore - signIn - profile fetch failed: ${e}`);
+            }
+
+            try {
+                await useAddressStore().fetch()   // fills input* from the default address
+            } catch (e) {
+                console.error(`authStore - signIn - address fetch failed: ${e}`);
+            }
+            this.buyerInfoLoaded = true;
+
+            try {
+                const cartStore = useCartStore();
+                await cartStore.getCurrentCart();
+            } catch (e) {
+                console.error(`authStore - signIn - cart preload failed: ${e}`);
+            }
+
+            try {
+                const orderStore = useOrderStore();
+                await orderStore.getOrders();
+            } catch (e) {
+                console.error(`authStore - signIn - orders preload failed: ${e}`);
+            }
+        },
+
         async onClickedSignin() {
             const isValid = this.validateAllFields("signin");
             if (!isValid) return;
 
             this.isLoading = true;
             try {
-                const res = await apiAuth.authSignin(
-                    this.inputSignInEmail,
-                    this.inputSignInPassword
-                );
-                if (!res?.session || !res?.user) throw new Error("No user data");
-
-                // Setting user triggers App.vue to load conversations — token must be stored first
-                const session = await waitForStoredSession(res.session.access_token);
-                this._setFromSession(session);
-                this.buyerInfoLoaded = false;
-
-                try {
-                    const profile = await apiUsers.getProfile()
-                    if (profile?.user && this.user) {
-                        if (profile.user.avatar_url) this.user.avatarUrl = profile.user.avatar_url
-                        if (profile.user.name) this.user.fullName = profile.user.name
-                        if (profile.user.phone) this.user.phone = profile.user.phone
-                        if (profile.user.seller_id) this.sellerId = profile.user.seller_id
-                        if (profile.user.is_seller !== undefined) {
-                            this.user.isSeller = profile.user.is_seller
-                            setStoredRole(this.user.id, profile.user.is_seller)
-                        }
-                        applyLocale(profile.user.preferred_language)
-                    }
-                } catch (e) {
-                    console.error(`authStore - onClickedSignin - profile fetch failed: ${e}`);
-                }
-
-                try {
-                    await useAddressStore().fetch()   // fills input* from the default address
-                } catch (e) {
-                    console.error(`authStore - onClickedSignin - address fetch failed: ${e}`);
-                }
-                this.buyerInfoLoaded = true;
-
-                try {
-                    const cartStore = useCartStore();
-                    await cartStore.getCurrentCart();
-                } catch (e) {
-                    console.error(`authStore - onClickedSignin - cart preload failed: ${e}`);
-                }
-
-                try {
-                    const orderStore = useOrderStore();
-                    await orderStore.getOrders();
-                } catch (e) {
-                    console.error(`authStore - onClickedSignin - orders preload failed: ${e}`);
-                }
+                await this.signIn(this.inputSignInEmail, this.inputSignInPassword);
 
                 Notify.create({
                     classes: 'quasar-notify-positive',
@@ -464,17 +466,22 @@ export const useAuthStore = defineStore("authStore", {
             }
         },
 
+        // Throws; no toast, no redirect.
+        async signOut() {
+            // Shared phone: stop this device getting the old account's order pushes
+            await disablePush().catch((error) => console.warn(`authStore - disablePush - ${error}`));
+            await apiAuth.authSignout();
+            // Sign-out is a route change, not a reload: drop the old account's address, phone, flags
+            const sub = this._authSub;
+            this.$reset();
+            this._authSub = sub;
+            clearStoredRole();
+            resetAccountStores();
+        },
+
         async onClickedSignout() {
             try {
-                // Shared phone: stop this device getting the old account's order pushes
-                await disablePush().catch((error) => console.warn(`authStore - disablePush - ${error}`));
-                await apiAuth.authSignout();
-                // Sign-out is a route change, not a reload: drop the old account's address, phone, flags
-                const sub = this._authSub;
-                this.$reset();
-                this._authSub = sub;
-                clearStoredRole();
-                resetAccountStores();
+                await this.signOut();
                 Notify.create({
                     classes: 'quasar-notify-positive',
                     message: i18n.global.t("common.toast_signed_out"),
