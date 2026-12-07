@@ -1,9 +1,9 @@
 <script>
-import { ChevronLeft, EllipsisVertical } from 'lucide-vue-next';
+import { ChevronLeft } from 'lucide-vue-next';
 
 export default {
     components: {
-        ChevronLeft, EllipsisVertical
+        ChevronLeft
     },
 
     props: {
@@ -46,9 +46,8 @@ export default {
             <ChevronLeft :size="18" />
         </q-btn>
         <div class="breadcrumb-title">{{ title }}</div>
-        <q-btn class="breadcrumb-btn" round dense no-caps size="12px">
-            <EllipsisVertical :size="18" />
-        </q-btn>
+        <!-- same size as the back button, so the title stays centred -->
+        <div class="breadcrumb-spacer" aria-hidden="true" />
     </div>
 </template>
 
@@ -61,6 +60,11 @@ export default {
 
 .breadcrumb-btn {
     background-color: rgb(255, 255, 255, 0.2);
+}
+
+.breadcrumb-spacer {
+    width: 29px;
+    height: 29px;
 }
 
 .breadcrumb-title {
