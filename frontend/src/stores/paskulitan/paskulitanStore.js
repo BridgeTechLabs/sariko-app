@@ -3,6 +3,7 @@ import apiPaskulitan from '@/apis/paskulitan/apiPaskulitan'
 import { useAuthStore } from '@/stores/auth/authStore'
 import { i18n } from '@/plugins/i18n'
 import { resetTurnstile } from '@/composables/turnstile'
+import { formatVnTime } from '@/utils/vnTime'
 
 // Backend error code -> where the page shows it and which text (paskulitan_page.<key>).
 const ERRORS = {
@@ -30,6 +31,16 @@ export const usePaskulitanStore = defineStore('paskulitanStore', {
 
     getters: {
         apiLocale: () => (i18n.global.locale === 'vi' ? 'vi' : 'en-PH'),
+        // { from, until } in the page language, or null while the dates are not announced
+        voucherDates(state) {
+            const s = state.status
+            if (!s?.voucher_valid_from || !s.voucher_valid_until) return null
+            // "14 Dec 2026" / "14/12/2026": one line on a phone; Vietnamese month names read badly ("14 thg 12, 2026")
+            const format = i18n.global.locale === 'vi' ? { day: '2-digit', month: '2-digit', year: 'numeric' }
+                : { day: 'numeric', month: 'short', year: 'numeric' }
+            const day = (d) => formatVnTime(`${d}T00:00+07:00`, format)
+            return { from: day(s.voucher_valid_from), until: day(s.voucher_valid_until) }
+        },
     },
 
     actions: {
