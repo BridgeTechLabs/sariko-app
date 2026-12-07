@@ -63,6 +63,12 @@ const routes = [
         component: () => import('@/pages/JoinPage.vue'),
     },
     {
+        // Paskulitan 2026 credit sign-up (QR at the party). Not guestOnly: a signed-in guest gets the place in one tap.
+        path: '/paskulitan',
+        name: 'paskulitan',
+        component: () => import('@/pages/PaskulitanPage.vue'),
+    },
+    {
         path: '/sellers',
         name: 'all-sellers',
         component: () => import('@/pages/AllSellersPage.vue'),

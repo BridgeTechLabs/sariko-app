@@ -1486,5 +1486,37 @@
             "admin_cancel": "Sariko cancelled the order",
             "payment_timeout": "Not paid in time"
         }
+    },
+    "paskulitan_page": {
+        "event_name": "Paskulitan 2026",
+        "credits_heading": "{amount} in SariKo credits",
+        "offer_vouchers": "{count} vouchers of {voucher}",
+        "offer_per_order": "One voucher per order",
+        "offer_any_seller": "Use them at any SariKo seller",
+        "voucher_dates": "Use them from {from} to {until}",
+        "email_desc": "We email you when your credits are ready.",
+        "button_get_credits": "Get my credits",
+        "sign_in_prompt": "Already have a SariKo account?",
+        "link_sign_in": "Sign in",
+        "signed_in_as": "Signed in as {email}",
+        "done_heading": "Registration complete",
+        "done_email": "We will email {email} when your credits are ready",
+        "done_account": "Your SariKo account is ready to use",
+        "button_browse": "Browse dishes",
+        "button_register_another": "Register another person",
+        "not_yet_heading": "Registration from {date}",
+        "not_yet_desc": "You can already order from SariKo sellers.",
+        "closed_heading": "End of registration",
+        "closed_thanks": "Thank you for joining Paskulitan",
+        "closed_order": "You can still order from SariKo sellers",
+        "full_heading": "No places left",
+        "full_desc": "You can still order from SariKo sellers.",
+        "error_already_registered": "This email is already registered for the credits.",
+        "error_email_taken": "This email already has a SariKo account. Sign in to get your credits.",
+        "error_email_invalid": "Please check the email address.",
+        "error_captcha": "Please try the check again.",
+        "error_network": "Could not connect. Please try again.",
+        "error_generic": "Something went wrong. Please try again.",
+        "error_load": "Could not load this page. Please try again."
     }
 }

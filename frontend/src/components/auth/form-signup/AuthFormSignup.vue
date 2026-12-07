@@ -1,15 +1,13 @@
 <script>
 import { mapState, mapWritableState, mapActions } from 'pinia';
 import { useAuthStore } from '@/stores/auth/authStore';
-import { UserRound, Mail, LockKeyhole } from 'lucide-vue-next';
 import ButtonSignup from '@/components/auth/form-signup/ButtonSignup.vue';
+import SignupInputFields from '@/components/auth/form-signup/SignupInputFields.vue';
 export default {
 
     components: {
-        UserRound,
-        Mail,
-        LockKeyhole,
-        ButtonSignup
+        ButtonSignup,
+        SignupInputFields
     },
 
     data() {
@@ -20,19 +18,14 @@ export default {
 
     computed: {
         ...mapWritableState(useAuthStore, [
-            "inputSignUpFullName",
-            "inputSignUpEmail",
-            "inputSignUpPassword",
             "isSelectedSignUpRoleSeller",
             "inputSignUpAgreed",
-            "errors",
             "isLoading"
         ])
     },
 
     methods: {
         ...mapActions(useAuthStore, [
-            "validateField",
             "onClickedSignup"
         ])
     }
@@ -52,87 +45,7 @@ export default {
             </div>
         </div>
 
-        <div class="input-label">
-            {{ $t('auth_page.auth_input_fields.common.input_label_full_name') }}
-        </div>
-
-        <div class="input-container">
-            <q-input
-            dense
-            outlined
-            type="text"
-            class="input"
-            bg-color="bgInputField"
-            :placeholder="$t('auth_page.auth_input_fields.common.placeholder_full_name')"
-            :error="!!errors.inputSignUpFullName"
-            :error-message="errors.inputSignUpFullName"
-            @blur="validateField('inputSignUpFullName')"
-            v-model="inputSignUpFullName"
-            >
-                <template v-slot:prepend>
-                     <UserRound color="white" class="icon"/>
-                </template>
-                <template v-slot:hint>
-                    <span class="hint-text">{{ $t('auth_page.auth_input_fields.common.hint_full_name') }}</span>
-                </template>
-            </q-input>
-        </div>
-
-        <div class="input-label">
-            {{ $t('auth_page.auth_input_fields.common.input_label_email') }}
-        </div>
-
-        <div class="input-container">
-            <q-input
-            dense
-            outlined
-            type="text"
-            class="input"
-            bg-color="bgInputField"
-            :placeholder="$t('auth_page.auth_input_fields.common.placeholder_email')"
-            :error="!!errors.inputSignUpEmail"
-            :error-message="errors.inputSignUpEmail"
-            @blur="validateField('inputSignUpEmail')"
-            v-model="inputSignUpEmail"
-            >
-                <template v-slot:prepend>
-                     <Mail color="white" class="icon"/>
-                </template>
-
-                <template v-slot:hint>
-                    <span class="hint-text">{{ $t('auth_page.auth_input_fields.common.hint_email') }}</span>
-                </template>
-            </q-input>
-        </div>
-
-        <div class="input-label">
-            {{ $t('auth_page.auth_input_fields.common.input_label_password') }}
-        </div>
-
-        <div class="input-container">
-            <q-input
-            dense
-            outlined
-            type="password"
-            class="input"
-            bg-color="bgInputField"
-            :placeholder="$t('auth_page.auth_input_fields.common.placeholder_password')"
-            :error="!!errors.inputSignUpPassword"
-            :error-message="errors.inputSignUpPassword"
-            @blur="validateField('inputSignUpPassword')"
-            
-            v-model="inputSignUpPassword"
-            >
-                <template v-slot:prepend>
-                     <LockKeyhole color="white" class="icon"/>
-                </template>
-
-                <template v-slot:hint>
-                    <span class="hint-text">{{ $t('auth_page.auth_input_fields.common.hint_password') }}</span>
-                </template>
-                
-            </q-input>
-        </div>
+        <SignupInputFields />
 
         <!-- <div class="input-label">
             {{ $t('auth_page.auth_input_fields.common.input_label_role_selection') }}
@@ -240,28 +153,6 @@ export default {
     color: rgb(122, 140, 174);
 }
 
-.input-label {
-    font-weight: 700;
-    font-size: 10px;
-    margin-bottom: 5px;
-}
-
-.input-container {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    border-radius: .75rem;
-    margin-bottom: 10px;
-}
-
-.icon {
-    margin-right: 10px;
-}
-
-.input {
-    width: 100%;
-}
-
 .input-role-selection {
     display: flex;
     justify-content: space-between;
@@ -350,23 +241,5 @@ export default {
     border-radius: 1.5rem;
     font-size: 10px;
     padding: 5px 0px;
-}
-
-:deep(.q-field__native::placeholder) {
-    font-family: $sariko-font-family-secondary; 
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.25);
-}
-
-:deep(.q-field__native) {
-    color: #ffffff; 
-}
-
-:deep(.q-field__control) {
-    border-radius: 0.75rem;
-}
-
-.hint-text {
-    color: rgb(255, 255, 255, 0.5)
 }
 </style>
