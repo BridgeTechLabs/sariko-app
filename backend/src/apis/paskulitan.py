@@ -1,31 +1,24 @@
 """Paskulitan 2026 credit sign-up page (/paskulitan, flow 20261204-paskulitan, wave 1: the guest list, no vouchers yet).
 
-The account is created here with the service role (email already confirmed), behind Turnstile + the date window + the
+The account is created here with the service role (email already confirmed), behind Turnstile + the admin switch + the
 cap, so Supabase's own sign-up keeps "Confirm email" on (L36: a bot made ~200 accounts when it was off).
 """
-import logging
-from datetime import date, datetime
-
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from apis.onboarding import _error, _verify_turnstile
 from core.auth import verify_token
 from core.client_ip import client_ip
 from core.launch import NO_DATE, shown_date
-from core.store_hours import VN_TZ
 from dao.dao_admin_config import DAOAdminConfig
 from dao.dao_campaign_registrations import DAOCampaignRegistrations
 from schemas import Schema
 
 router = APIRouter(prefix="/paskulitan")
-logger = logging.getLogger(__name__)
 
 CAMPAIGN = "paskulitan"
 
 SETTINGS_DEFAULTS = {
     "paskulitan_signup_cap": 500,
-    "paskulitan_open_from": 20261208,     # YYYYMMDD, Vietnam time, from 00:00
-    "paskulitan_open_until": 20261220,    # YYYYMMDD, Vietnam time, until 23:59
     "paskulitan_voucher_vnd": 20000,
     "paskulitan_voucher_count": 5,
     "paskulitan_voucher_valid_from": NO_DATE,    # YYYYMMDD, Vietnam time; NO_DATE = not announced
@@ -55,31 +48,15 @@ def normalize_email(email: str):
     return f"{local}@{domain}"
 
 
-def _day(settings: dict, key: str) -> date:
-    try:
-        return datetime.strptime(str(settings[key]), "%Y%m%d").date()
-    except ValueError:
-        logger.error(f"[Paskulitan] {key}={settings[key]} is not a YYYYMMDD date, using the default")
-        return datetime.strptime(str(SETTINGS_DEFAULTS[key]), "%Y%m%d").date()
-
-
-def _state(settings: dict, dao: DAOCampaignRegistrations):
-    """(state, opens_on, closes_on): not_yet | closed | full | open, by the Vietnam calendar day."""
-    opens, closes = _day(settings, "paskulitan_open_from"), _day(settings, "paskulitan_open_until")
-    today = datetime.now(VN_TZ).date()
-    if today < opens:
-        state = "not_yet"
-    elif today > closes:
-        state = "closed"
-    elif dao.count(CAMPAIGN) >= settings["paskulitan_signup_cap"]:
-        state = "full"
-    else:
-        state = "open"
-    return state, opens, closes
+def _state(settings: dict, dao: DAOCampaignRegistrations) -> str:
+    """off | full | open: the admin switch decides, no date (sariko-app voucher QD-C2)."""
+    if not DAOAdminConfig().get_int_in_range("paskulitan_page_live", 1, 0, 1):
+        return "off"
+    return "full" if dao.count(CAMPAIGN) >= settings["paskulitan_signup_cap"] else "open"
 
 
 def _require_open(settings: dict, dao: DAOCampaignRegistrations) -> None:
-    state = _state(settings, dao)[0]
+    state = _state(settings, dao)
     if state == "full":
         raise _error(403, "full", "All places are taken")
     if state != "open":
@@ -96,12 +73,9 @@ def voucher_dates(settings: dict) -> tuple:
 @router.get("/status")
 def status(locale: str = "en-PH"):
     settings = DAOAdminConfig().get_positive_ints(SETTINGS_DEFAULTS)
-    state, opens, closes = _state(settings, DAOCampaignRegistrations())
     valid = voucher_dates(settings)
     return {
-        "state": state,
-        "opens_on": opens.isoformat(),
-        "closes_on": closes.isoformat(),
+        "state": _state(settings, DAOCampaignRegistrations()),
         "voucher_vnd": settings["paskulitan_voucher_vnd"],
         "voucher_count": settings["paskulitan_voucher_count"],
         "voucher_valid_from": valid[0],

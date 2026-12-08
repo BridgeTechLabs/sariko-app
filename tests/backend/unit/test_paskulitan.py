@@ -4,7 +4,6 @@ cap / duplicate rules of register_campaign are copied into FakeDAO.register (the
 Run from tests/backend:  pytest unit/test_paskulitan.py
 """
 import logging
-from datetime import datetime, timezone
 
 import pytest
 
@@ -12,7 +11,6 @@ from apis import onboarding, paskulitan
 from dao.dao_admin_config import DAOAdminConfig
 
 PASSWORD = "Pw-TEST-9f3k"
-OPEN_NOW = datetime(2026, 12, 13, 5, 0, tzinfo=timezone.utc)   # party day, noon in Vietnam
 
 
 class AuthError(Exception):
@@ -26,6 +24,10 @@ class FakeConfig:
 
     def get_positive_ints(self, defaults):
         return {k: DAOAdminConfig._positive_int(k, self.raw.get(k), d) for k, d in defaults.items()}
+
+    def get_int_in_range(self, key, default, lo, hi):
+        value = self.raw.get(key)
+        return value if isinstance(value, int) and lo <= value <= hi else default
 
 
 class FakeDAO:
@@ -74,17 +76,7 @@ def fake(monkeypatch):
     monkeypatch.setattr(paskulitan, "DAOCampaignRegistrations", FakeDAO)
     monkeypatch.setattr(paskulitan, "DAOAdminConfig", FakeConfig)
     monkeypatch.setattr(paskulitan, "_verify_turnstile", lambda token, ip: None)
-    set_now(monkeypatch, OPEN_NOW)
     return FakeDAO
-
-
-def set_now(monkeypatch, instant):
-    """Only datetime.now(tz) is pinned, to an instant in UTC like the CI machine."""
-    class Clock(datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return instant.astimezone(tz)
-    monkeypatch.setattr(paskulitan, "datetime", Clock)
 
 
 @pytest.fixture
@@ -140,12 +132,18 @@ def test_tc5_turnstile_failed(client, fake, monkeypatch):
     assert fake.created == [] and fake.rows == []
 
 
+# TC-C1 (sariko-app voucher QD-C2): the admin switch decides, whatever the old sign-up dates say; no clock is read.
+OLD_DATES_OPEN = {"paskulitan_open_from": 20200101, "paskulitan_open_until": 20991231}
+OLD_DATES_SHUT = {"paskulitan_open_from": 20991231, "paskulitan_open_until": 20200101}
+
+
 @pytest.mark.parametrize("raw, state, code", [
-    ({"paskulitan_open_from": 20261214}, "not_yet", "not_open"),
-    ({"paskulitan_open_until": 20261212}, "closed", "not_open"),
+    ({"paskulitan_page_live": 0}, "off", "not_open"),
+    ({"paskulitan_page_live": 0, **OLD_DATES_OPEN}, "off", "not_open"),
+    ({"paskulitan_page_live": 0, "paskulitan_signup_cap": 1}, "off", "not_open"),
     ({"paskulitan_signup_cap": 1}, "full", "full"),
 ])
-def test_tc6_window_and_cap(client, fake, raw, state, code):
+def test_tc6_tc_c1_switch_and_cap(client, fake, raw, state, code):
     fake.rows.append({"campaign": "paskulitan", "user_id": "x", "email_normalized": "x@x.com"})
     FakeConfig.raw = raw
     assert client.get("/paskulitan/status").json()["state"] == state
@@ -159,8 +157,7 @@ def test_tc6_window_and_cap(client, fake, raw, state, code):
 def test_status_numbers_come_from_settings(client, fake):
     FakeConfig.raw = {"paskulitan_voucher_vnd": 25000}
     body = client.get("/paskulitan/status", params={"locale": "vi"}).json()
-    assert body == {"state": "open", "opens_on": "2026-12-08", "closes_on": "2026-12-20", "voucher_vnd": 25000,
-                    "voucher_count": 5, "voucher_valid_from": None, "voucher_valid_until": None,
+    assert body == {"state": "open", "voucher_vnd": 25000, "voucher_count": 5, "voucher_valid_from": None, "voucher_valid_until": None,
                     "consent_text": paskulitan.CONSENT_TEXT["vi"]}
     assert client.get("/paskulitan/status", params={"locale": "xx"}).json()["consent_text"] == paskulitan.CONSENT_TEXT["en-PH"]
 
@@ -224,21 +221,11 @@ def test_full_after_account_created(client, fake):
     assert "user-2" in fake.accounts
 
 
-@pytest.mark.parametrize("instant, state", [
-    (datetime(2026, 12, 7, 16, 59, 59, tzinfo=timezone.utc), "not_yet"),   # 07/12 23:59:59 VN
-    (datetime(2026, 12, 7, 17, 0, 0, tzinfo=timezone.utc), "open"),        # 08/12 00:00:00 VN
-    (datetime(2026, 12, 20, 16, 59, 59, tzinfo=timezone.utc), "open"),     # 20/12 23:59:59 VN
-    (datetime(2026, 12, 20, 17, 0, 0, tzinfo=timezone.utc), "closed"),     # 21/12 00:00:00 VN
-])
-def test_tc23_vietnam_day_boundaries(client, fake, monkeypatch, instant, state):
-    set_now(monkeypatch, instant)
-    assert client.get("/paskulitan/status").json()["state"] == state
-    assert signup(client).status_code == (201 if state == "open" else 403)
-
-
-def test_bad_date_setting_falls_back(client, fake):
-    FakeConfig.raw = {"paskulitan_open_until": 20261399}
-    assert client.get("/paskulitan/status").json()["closes_on"] == "2026-12-20"
+@pytest.mark.parametrize("raw", [{}, {"paskulitan_page_live": 1, **OLD_DATES_SHUT}, {"paskulitan_page_live": 7}])
+def test_tc_c1_switch_on_takes_sign_ups(client, fake, raw):
+    FakeConfig.raw = raw   # missing or out of range = 1, the page open on PROD
+    assert client.get("/paskulitan/status").json()["state"] == "open"
+    assert signup(client).status_code == 201
 
 
 @pytest.mark.parametrize("email", ["+tiec@gmail.com", ".@gmail.com", "ana@", "ana@@x.com"])
@@ -254,7 +241,7 @@ def test_supabase_refuses_email_format_is_422(client, fake):
 
 def test_tc25_registered_user_gets_200_when_closed(client, fake):
     fake.rows.append({"campaign": "paskulitan", "user_id": "u1", "email_normalized": "ana.reyes@yahoo.com"})
-    FakeConfig.raw = {"paskulitan_open_until": 20261201, "paskulitan_signup_cap": 1}
+    FakeConfig.raw = {"paskulitan_page_live": 0, "paskulitan_signup_cap": 1}
     r = client.post("/paskulitan/register", json={"consent": True, "locale": "en-PH"})
     assert r.status_code == 200 and len(fake.rows) == 1
 

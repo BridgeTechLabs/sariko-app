@@ -3,7 +3,7 @@ import { apiClient } from "@/lib/axiosPolicy.js"
 // Paskulitan 2026 credit sign-up (/paskulitan). _silent: the page shows errors under the fields, not as toasts.
 export const apiPaskulitan = {
 
-    // state (open / not_yet / closed / full), dates, voucher numbers and the consent sentence of the locale
+    // state (open / off / full), voucher numbers and dates and the consent sentence of the locale
     getStatus: async (locale) => {
         const res = await apiClient.get('/v1/paskulitan/status', { params: { locale }, _silent: true })
         return res.data
