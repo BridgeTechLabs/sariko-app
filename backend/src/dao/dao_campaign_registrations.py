@@ -42,5 +42,10 @@ class DAOCampaignRegistrations(DAOBase):
         })
         return result.user.id
 
+    def read(self, campaign: str, user_id: str):
+        result = (self._supabase_client.table(self._table).select("activated_at")
+                  .eq("campaign", campaign).eq("user_id", user_id).limit(1).execute())
+        return result.data[0] if result.data else None
+
     def auth_email(self, user_id: str) -> str:
         return self._supabase_client.auth.admin.get_user_by_id(user_id).user.email

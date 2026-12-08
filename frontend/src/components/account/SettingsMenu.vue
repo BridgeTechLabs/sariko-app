@@ -1,15 +1,24 @@
 <script>
-import { User, MapPin, Globe, Lock, ChevronRight, Inbox } from 'lucide-vue-next';
+import { User, MapPin, Globe, Lock, ChevronRight, Inbox, Ticket } from 'lucide-vue-next';
 import { useChatStore } from '@/stores/chat/chatStore';
+import { useVoucherStore } from '@/stores/voucher/voucherStore';
 
 export default {
-    components: { User, MapPin, Globe, Lock, ChevronRight, Inbox },
+    components: { User, MapPin, Globe, Lock, ChevronRight, Inbox, Ticket },
 
     computed: {
         inboxBadge() {
             return useChatStore().totalUnread
-        }
-    }
+        },
+        // only for a Paskulitan sign-up or an account that has vouchers
+        showVouchers() {
+            return useVoucherStore().showInMenu
+        },
+    },
+
+    mounted() {
+        useVoucherStore().loadWallet()
+    },
 }
 </script>
 
@@ -22,6 +31,12 @@ export default {
                 <div class="menu-icon"><Inbox size="18" /></div>
                 <span class="menu-label">{{ $t('account_page.menu_label_inbox') }}</span>
                 <span v-if="inboxBadge > 0" class="menu-badge">{{ inboxBadge }}</span>
+                <ChevronRight size="16" class="menu-arrow" />
+            </router-link>
+
+            <router-link v-if="showVouchers" to="/account/vouchers" class="menu-item">
+                <div class="menu-icon"><Ticket size="18" /></div>
+                <span class="menu-label">{{ $t('account_page.menu_label_vouchers') }}</span>
                 <ChevronRight size="16" class="menu-arrow" />
             </router-link>
 

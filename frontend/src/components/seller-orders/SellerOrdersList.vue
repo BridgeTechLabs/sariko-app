@@ -108,7 +108,7 @@ export default {
                     code:          orderCode(order.id),
                     customerName:  order.receiver_name || order.users?.name || order.users?.email || this.$t('seller_orders.customer_fallback'),
                     itemCount:     (order.order_items || []).length,
-                    totalText:     new Intl.NumberFormat('vi-VN').format(order.total_amount || 0) + ' ₫',
+                    totalText:     new Intl.NumberFormat('vi-VN').format(order.subtotal + (order.delivery_fee || 0)) + ' ₫',   // full value, without the buyer's voucher
                     timeText:      formatVnTime(order.created_at, { hour: '2-digit', minute: '2-digit' }),
                     appointmentText: order.delivery_appointment
                         ? formatVnTime(order.delivery_appointment, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
