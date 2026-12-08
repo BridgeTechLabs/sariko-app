@@ -57,7 +57,7 @@ export default {
         </div>
 
         <!-- Store name + badge -->
-        <div class="store-name">{{ storeName }}</div>
+        <div class="store-name wrap-anywhere">{{ storeName }}</div>
         <div class="store-email">{{ user?.email }}</div>
 
         <span class="seller-badge">{{ $t('seller_me.seller_badge') }}</span>

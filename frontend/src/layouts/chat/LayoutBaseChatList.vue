@@ -45,4 +45,9 @@ export default {}
     padding: 0px 12px;
     padding-bottom: var(--bottom-nav-height, 80px);
 }
+
+/* Quasar sizes the scroll content to what it holds: hold it to the screen so long words cannot widen it (BUGS #47 scan) */
+.list-section :deep(.q-scrollarea__content) {
+    width: 100%;
+}
 </style>

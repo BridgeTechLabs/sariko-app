@@ -43,7 +43,7 @@ export default {
         <div class="container">
 
             <div class="header">
-                <div class="seller-store">
+                <div class="seller-store wrap-anywhere">
                     <Store class="icon" />
                     {{ cartItems[0]?.sellerStore }}
                     <span class="item-count">{{ cartItems.length }}</span>
