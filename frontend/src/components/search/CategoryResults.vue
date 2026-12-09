@@ -17,8 +17,8 @@ export default {
         <div v-for="(c, i) in categoryResults" :key="`c-${i}`" class="category-row">
             <q-img :src="c.seller.avatar_url" :ratio="1" class="seller-avatar" />
             <div class="info">
-                <div class="category-name">{{ c.name }}</div>
-                <div class="store-name">{{ c.seller.store_name }}</div>
+                <div class="category-name wrap-anywhere">{{ c.name }}</div>
+                <div class="store-name wrap-anywhere">{{ c.seller.store_name }}</div>
             </div>
         </div>
 

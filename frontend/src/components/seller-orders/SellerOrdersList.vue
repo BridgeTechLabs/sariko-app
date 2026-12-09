@@ -373,6 +373,8 @@ export default {
     font-weight: 600;
     color: var(--text-primary);
     margin-bottom: 4px;
+    /* a long name with no spaces wraps anywhere; no 2-line clamp here, the order code sits in this div (BUGS #46) */
+    overflow-wrap: anywhere;
 }
 
 .order-code {

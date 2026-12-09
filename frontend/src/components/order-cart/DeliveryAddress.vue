@@ -58,7 +58,7 @@ export default {
     <div ref="deliverySectionRef" class="container-delivery-address">
         <div class="header">
             <div class="title">
-                <div class="title-text">
+                <div class="title-text wrap-anywhere">
                     {{ $t('cart_page.section_delivery_address.title', { name: displayName }) }}
                 </div>
             </div>
@@ -70,7 +70,7 @@ export default {
         <template v-if="hasAddress">
             <div class="user-details">
                 <div class="icon"><MapPin size="16px"/></div>
-                <div class="text">{{ displayAddress }}</div>
+                <div class="text wrap-anywhere">{{ displayAddress }}</div>
             </div>
             <div v-if="displayPhone" class="user-details">
                 <div class="icon"><Phone size="16px"/></div>

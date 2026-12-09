@@ -64,7 +64,7 @@ export default {
         </div>
 
         <div class="seller-info">
-            <div class="seller-name">
+            <div class="seller-name wrap-anywhere">
                 {{ sellerName }}
             </div>
 

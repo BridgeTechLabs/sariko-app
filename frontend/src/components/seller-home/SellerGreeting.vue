@@ -119,7 +119,7 @@ export default {
         <div class="greeting-wrap">
             <div class="greeting-prefix">{{ greetingPrefix }}</div>
             <div class="greeting">{{ greetingName }}</div>
-            <div v-if="sellerInfo?.store_name" class="store-line">{{ sellerInfo.store_name }}</div>
+            <div v-if="sellerInfo?.store_name" class="store-line wrap-anywhere">{{ sellerInfo.store_name }}</div>
             <div class="datetime">
                 <span class="date-text">{{ dateText }}</span>
                 <span class="time-text">{{ timeText }}</span>

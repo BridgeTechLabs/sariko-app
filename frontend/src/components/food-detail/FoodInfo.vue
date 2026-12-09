@@ -52,7 +52,7 @@ export default {
 <template>
     <div class="food-info">
         <template v-if="food">
-            <div class="food-name">{{ food.name }}</div>
+            <div class="food-name wrap-anywhere">{{ food.name }}</div>
             <div v-if="hasRating" class="food-rating">
                 <Star :size="15" fill="#f5A623" color="#f5A623" />
                 <span class="rating-value">{{ ratingText(food.rating_avg) }}</span>
@@ -73,12 +73,12 @@ export default {
             </div>
             <div v-if="seller" class="seller-chip" @click="goToSeller">
                 <Store :size="14" style="margin-right: 5px;" />
-                <span>{{ seller.store_name || seller.name }}</span>
+                <span class="wrap-anywhere">{{ seller.store_name || seller.name }}</span>
             </div>
             <span class="food-price">{{ priceText }}</span>
 
             <FoodOptions />
-            <p v-if="food.description" class="food-description">{{ food.description }}</p>
+            <p v-if="food.description" class="food-description wrap-anywhere">{{ food.description }}</p>
         </template>
 
         <template v-else>

@@ -49,7 +49,7 @@ export default {
     <div v-if="groups.length" class="food-options">
         <fieldset v-for="group in groups" :key="group.id" class="group">
             <legend class="group-head">
-                <span class="group-name">{{ group.name }}</span>
+                <span class="group-name wrap-anywhere">{{ group.name }}</span>
                 <span class="group-rule" :class="{ 'group-rule--on': group.is_required }">{{ rule(group) }}</span>
             </legend>
             <label
@@ -65,7 +65,7 @@ export default {
                     :disabled="!option.is_available || full(group, option)"
                     @change="pick(group, option)"
                 />
-                <span class="option-name">
+                <span class="option-name wrap-anywhere">
                     {{ option.name }}
                     <small v-if="!option.is_available">{{ $t('food_detail_page.option_not_available') }}</small>
                 </span>

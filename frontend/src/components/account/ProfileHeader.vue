@@ -64,7 +64,7 @@ export default {
         </div>
 
         <!-- Name + badge -->
-        <div class="profile-name">{{ user?.fullName || 'Guest' }}</div>
+        <div class="profile-name wrap-anywhere">{{ user?.fullName || 'Guest' }}</div>
         <div class="profile-email-line">{{ user?.email }}</div>
 
         <span v-if="isSeller" class="seller-badge">
