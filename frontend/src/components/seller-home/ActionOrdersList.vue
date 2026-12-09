@@ -352,7 +352,7 @@ export default {
                     <div class="item-left">
                         <span class="item-qty">{{ item.quantity }}</span>
                         <span class="item-sep">×</span>
-                        <span class="item-name">{{ item.name_snapshot }}<span v-if="item.variant_name_snapshot" class="order-variant"> ({{ item.variant_name_snapshot }})</span></span>
+                        <span class="item-name wrap-anywhere">{{ item.name_snapshot }}<span v-if="item.variant_name_snapshot" class="order-variant"> ({{ item.variant_name_snapshot }})</span></span>
                     </div>
                     <span class="item-price">{{ fmt(item.price_snapshot * item.quantity) }}</span>
                 </div>
@@ -591,6 +591,12 @@ export default {
     font-size: 15px;
     font-weight: 600;
     color: var(--text-primary);
+    /* a long name with no spaces wraps anywhere, at most 2 lines then "…" (BUGS #46) */
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
 }
 
 .order-code-line {

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth/authStore'
 import { apiLaunch } from '@/apis/launch/apiLaunch'
+import { apiPaskulitan } from '@/apis/paskulitan/apiPaskulitan'
 import { saveStudioRef } from '@/utils/studioRef'
 
 let _bootstrapped = false
@@ -374,6 +375,13 @@ router.beforeEach(async (to) => {
 
     if (to.meta.requiresAuth && !isLoggedIn) {
         return { name: 'signin', query: { redirect: to.fullPath } }
+    }
+
+    // Paskulitan night: the QR / link points to /signup; while the sign-up page is open (state "open" = switch On and places
+    // left: the one switch, no dates here) it lands on /paskulitan, signed in or not. Any error keeps the normal sign-up.
+    if (to.name === 'signup') {
+        const state = await apiPaskulitan.getStatus().then((s) => s.state, () => null)
+        if (state === 'open') return { name: 'paskulitan', query: to.query }
     }
 
     if (to.meta.guestOnly && isLoggedIn) {

@@ -153,7 +153,7 @@ export default {
                 </q-avatar>
 
                 <div class="conv-body">
-                    <div class="conv-name">{{ partyName(conv) }}</div>
+                    <div class="conv-name wrap-anywhere">{{ partyName(conv) }}</div>
                     <div class="conv-preview">{{ conv.last_message_text || $t('chat.no_messages') }}</div>
                 </div>
 

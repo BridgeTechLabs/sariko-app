@@ -78,7 +78,7 @@ export default {
         </div>
         <div class="order-row">
             <span class="label">{{ $t('order_detail.label_seller') }}</span>
-            <span>{{ order.seller_profiles?.store_name }}</span>
+            <span class="wrap-anywhere">{{ order.seller_profiles?.store_name }}</span>
         </div>
         <div class="order-row">
             <span class="label">{{ $t('order_detail.label_delivery') }}</span>
@@ -86,7 +86,7 @@ export default {
         </div>
         <div class="order-row" v-if="order.delivery_address">
             <span class="label">{{ $t('order_detail.label_address') }}</span>
-            <span class="address-text">{{ order.delivery_address }}</span>
+            <span class="address-text wrap-anywhere">{{ order.delivery_address }}</span>
         </div>
         <div class="order-row" v-if="order.delivery_appointment">
             <span class="label">{{ $t('order_detail.label_appointment') }}</span>
@@ -94,14 +94,14 @@ export default {
         </div>
         <div class="order-row" v-if="order.note">
             <span class="label">{{ $t('order_detail.label_note') }}</span>
-            <span>{{ order.note }}</span>
+            <span class="wrap-anywhere">{{ order.note }}</span>
         </div>
 
         <div class="dashed-line" />
 
         <template v-for="item in order.order_items" :key="item.id">
         <div class="order-row">
-            <span>{{ item.quantity }}x {{ item.name_snapshot }}<span v-if="item.variant_name_snapshot" class="order-variant"> ({{ item.variant_name_snapshot }})</span></span>
+            <span class="wrap-anywhere">{{ item.quantity }}x {{ item.name_snapshot }}<span v-if="item.variant_name_snapshot" class="order-variant"> ({{ item.variant_name_snapshot }})</span></span>
             <span class="order-price">{{ formatPrice(item.price_snapshot * item.quantity) }}</span>
         </div>
         <OptionLines :options="item.options_snapshot" />

@@ -238,7 +238,7 @@ export default {
             <div class="section-label" style="margin-bottom:12px;">{{ $t('seller_order_detail.section_customer') }}</div>
             <div class="info-row">
                 <span class="info-key">{{ $t('seller_order_detail.label_name') }}</span>
-                <span class="info-val">{{ customerName }}</span>
+                <span class="info-val customer-name">{{ customerName }}</span>
             </div>
             <div v-if="customerPhone" class="info-row">
                 <span class="info-key">{{ $t('seller_order_detail.label_phone') }}</span>
@@ -252,7 +252,7 @@ export default {
             </div>
             <div v-if="order.note" class="info-row">
                 <span class="info-key">{{ $t('seller_order_detail.label_note') }}</span>
-                <span class="info-val note-text">{{ order.note }}</span>
+                <span class="info-val note-text wrap-anywhere">{{ order.note }}</span>
             </div>
         </div>
 
@@ -283,7 +283,7 @@ export default {
             <div class="section-label" style="margin-bottom:12px;">{{ $t('seller_order_detail.section_items') }}</div>
             <template v-for="item in order.order_items" :key="item.id">
             <div class="item-row">
-                <span class="item-name">{{ item.quantity }}x {{ item.name_snapshot }}<span v-if="item.variant_name_snapshot" class="order-variant"> ({{ item.variant_name_snapshot }})</span></span>
+                <span class="item-name wrap-anywhere">{{ item.quantity }}x {{ item.name_snapshot }}<span v-if="item.variant_name_snapshot" class="order-variant"> ({{ item.variant_name_snapshot }})</span></span>
                 <span class="item-price">{{ fmt(item.price_snapshot * item.quantity) }}</span>
             </div>
             <OptionLines :options="item.options_snapshot" />
@@ -409,6 +409,8 @@ export default {
 
 .info-key { font-size: 13px; color: var(--text-muted); flex-shrink: 0; }
 .info-val  { font-size: 13px; color: var(--text-primary); text-align: right; }
+/* a long name with no spaces wraps anywhere, at most 2 lines then "…" (BUGS #46) */
+.customer-name { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .note-text { font-style: italic; color: var(--text-secondary); }
 
 .phone-link {
