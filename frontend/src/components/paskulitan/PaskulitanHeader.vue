@@ -1,11 +1,11 @@
 <script>
-import { CalendarDays, Mail, ShoppingBag, Store, Ticket } from 'lucide-vue-next'
+import { CalendarDays, ShoppingBag, Store, Ticket, Wallet } from 'lucide-vue-next'
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher.vue'
 import { usePaskulitanStore } from '@/stores/paskulitan/paskulitanStore'
 import { formatVnd } from '@/utils/priceDisplay'
 
 export default {
-    components: { CalendarDays, LanguageSwitcher, Mail, ShoppingBag, Store, Ticket },
+    components: { CalendarDays, LanguageSwitcher, ShoppingBag, Store, Ticket, Wallet },
 
     computed: {
         store() {
@@ -56,7 +56,7 @@ export default {
                     <li v-if="store.voucherDates"><CalendarDays :size="18" aria-hidden="true" />{{ $t('paskulitan_page.voucher_dates', store.voucherDates) }}</li>
                 </ul>
                 <div v-if="s.state === 'open' && !store.registered" class="offer-note">
-                    <Mail :size="16" aria-hidden="true" />{{ $t('paskulitan_page.email_desc') }}
+                    <Wallet :size="16" aria-hidden="true" />{{ $t('paskulitan_page.wallet_desc') }}
                 </div>
             </div>
         </template>

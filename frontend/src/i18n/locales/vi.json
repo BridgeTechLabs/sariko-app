@@ -98,6 +98,7 @@
         "option_name_taken": "Có 2 lựa chọn trùng tên",
         "group_in_use": "Hãy gỡ nhóm này khỏi các món trước",
         "voucher_in_use": "Voucher này đang dùng cho một đơn khác. Hãy trả không dùng voucher hoặc chọn voucher khác.",
+        "voucher_phone_required": "Thêm số điện thoại để dùng voucher.",
         "voucher_phone_used": "Số điện thoại này đã dùng voucher ở một tài khoản khác.",
         "voucher_phone_limit": "Tài khoản này đã dùng voucher với số điện thoại tối đa cho phép.",
         "voucher_not_applicable": "Không dùng được voucher cho đơn này."
@@ -1516,13 +1517,13 @@
         "offer_per_order": "Mỗi đơn dùng 1 voucher",
         "offer_any_seller": "Dùng ở mọi quán trên SariKo",
         "voucher_dates": "Dùng được từ {from} đến {until}",
-        "email_desc": "Khi credit dùng được, SariKo sẽ email cho bạn.",
+        "wallet_desc": "Đăng ký xong là có voucher ngay trong Voucher của tôi.",
         "button_get_credits": "Nhận credit",
         "sign_in_prompt": "Đã có tài khoản SariKo?",
         "link_sign_in": "Đăng nhập",
         "signed_in_as": "Đang đăng nhập: {email}",
         "done_heading": "Đăng ký hoàn tất",
-        "done_email": "SariKo sẽ email tới {email} khi credit dùng được",
+        "done_vouchers": "{count} voucher, mỗi voucher {voucher}, đã có trong Voucher của tôi",
         "done_account": "Tài khoản SariKo của bạn dùng được ngay",
         "button_browse": "Xem món",
         "button_register_another": "Đăng ký cho người khác",
@@ -1547,8 +1548,6 @@
         "error_load": "Không tải được voucher.",
         "empty_heading": "Chưa có voucher",
         "empty_hint": "Voucher từ các sự kiện của SariKo sẽ hiện ở đây.",
-        "activate_heading": "Thư kích hoạt",
-        "activate_hint": "Mở link trong thư SariKo gửi để kích hoạt voucher.",
         "badge_expires": "HSD: {date}"
     },
     "voucher_activate": {

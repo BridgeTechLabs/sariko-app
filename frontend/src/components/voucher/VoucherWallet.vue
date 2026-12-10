@@ -1,5 +1,5 @@
 <script>
-import { Ticket, Mail, ChevronRight } from 'lucide-vue-next';
+import { Ticket, ChevronRight } from 'lucide-vue-next';
 import { useVoucherStore } from '@/stores/voucher/voucherStore';
 import { orderCode } from '@/utils/orderCode';
 import { formatVnd } from '@/utils/priceDisplay';
@@ -8,7 +8,7 @@ import { formatVnd } from '@/utils/priceDisplay';
 // Same grouped rows as the Settings menu; a voucher held by an order opens that order.
 
 export default {
-    components: { Ticket, Mail, ChevronRight },
+    components: { Ticket, ChevronRight },
 
     computed: {
         store() {
@@ -48,10 +48,10 @@ export default {
             <div class="section-title">{{ $t('paskulitan_page.event_name') }}</div>
             <div class="menu-group">
                 <div v-if="!wallet.vouchers.length" class="menu-item">
-                    <div class="menu-icon"><Mail :size="18" aria-hidden="true" /></div>
+                    <div class="menu-icon"><Ticket :size="18" aria-hidden="true" /></div>
                     <div class="menu-text">
-                        <div class="menu-label">{{ wallet.registered ? $t('voucher_wallet.activate_heading') : $t('voucher_wallet.empty_heading') }}</div>
-                        <div class="menu-sub">{{ wallet.registered ? $t('voucher_wallet.activate_hint') : $t('voucher_wallet.empty_hint') }}</div>
+                        <div class="menu-label">{{ $t('voucher_wallet.empty_heading') }}</div>
+                        <div class="menu-sub">{{ $t('voucher_wallet.empty_hint') }}</div>
                     </div>
                 </div>
                 <component :is="v.order_id ? 'router-link' : 'div'" v-for="v in wallet.vouchers" :key="v.id"

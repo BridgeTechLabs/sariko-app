@@ -20,7 +20,6 @@ export const usePaskulitanStore = defineStore('paskulitanStore', {
             status: null,           // GET /paskulitan/status
             statusFailed: false,
             registered: false,
-            registeredEmail: '',
             consent: false,
             turnstileToken: null,
             turnstileWidgetId: null,
@@ -45,14 +44,13 @@ export const usePaskulitanStore = defineStore('paskulitanStore', {
 
     actions: {
         async load() {
-            // shared tablet: never show the last guest's card, email, consent tick or error
-            this.$patch({ status: null, statusFailed: false, registered: false, registeredEmail: '', consent: false, error: null })
+            // shared tablet: never show the last guest's card, consent tick or error
+            this.$patch({ status: null, statusFailed: false, registered: false, consent: false, error: null })
             try {
                 this.status = await apiPaskulitan.getStatus(this.apiLocale)
                 const authStore = useAuthStore()
                 if (authStore.user) {
                     this.registered = (await apiPaskulitan.getMe()).registered
-                    if (this.registered) this.registeredEmail = authStore.user.email
                 }
             } catch (e) {
                 console.error(`paskulitanStore - load - ${e}`)
@@ -108,7 +106,6 @@ export const usePaskulitanStore = defineStore('paskulitanStore', {
                 return
             }
             this.registered = true
-            this.registeredEmail = email
             try {
                 await authStore.signIn(email, password)
             } catch (e) {
@@ -122,7 +119,6 @@ export const usePaskulitanStore = defineStore('paskulitanStore', {
             if (this.submitting || !this.consent) return
             if (await this._send(() => apiPaskulitan.register({ consent: true, locale: this.apiLocale }))) {
                 this.registered = true
-                this.registeredEmail = useAuthStore().user?.email || ''
             }
         },
 
@@ -135,7 +131,7 @@ export const usePaskulitanStore = defineStore('paskulitanStore', {
                 this.error = { field: 'form', key: 'error_network' }   // still signed in: don't hand over the form
                 return
             }
-            this.$patch({ registered: false, registeredEmail: '', consent: false, error: null })
+            this.$patch({ registered: false, consent: false, error: null })
             await this.reloadStatus()
         },
     },
