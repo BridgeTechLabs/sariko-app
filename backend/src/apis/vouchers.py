@@ -87,18 +87,21 @@ def apply_voucher(voucher_id: str, user_id: str, seller_info: dict, subtotal: De
     phone = receiver_phone or _e164((DAOUsers().get_users(user_id) or {}).get("phone"))
     if user_id == seller_info["user_id"] or (phone and phone == _e164(seller_info.get("phone"))):
         raise not_applicable("A voucher can't be used at your own store")
+    # QĐ-E4: layer 1 is the phone, so an order with none (no receiver phone, no valid VN number on the profile) can't use a voucher.
+    # Before the claims: nothing is written for it.
+    if not phone:
+        raise _error(409, "voucher_phone_required", "Add a phone number to use a voucher")
     amount = discount(voucher["value_vnd"], subtotal, delivery_fee, s["vnpay_min_amount_vnd"])
     if amount <= 0:
         raise not_applicable("This order is too small for a voucher")
-    if phone:
-        dao = DAOVouchers()
-        # BM1: an account may lock at most paskulitan_voucher_count phones, checked before this one is claimed.
-        # shortcut: read then claim, two orders at once with new phones can pass one over; a DB trigger if that matters.
-        phones = dao.claimed_phones(voucher["campaign"], user_id)
-        if phone not in phones and len(phones) >= s["paskulitan_voucher_count"]:
-            raise _error(409, "voucher_phone_limit", "This account already used vouchers with too many phone numbers")
-        if dao.claim_phone(voucher["campaign"], phone, user_id) != user_id:
-            raise _error(409, "voucher_phone_used", "This phone number already used vouchers from another account")
+    dao = DAOVouchers()
+    # BM1: an account may lock at most paskulitan_voucher_count phones, checked before this one is claimed.
+    # shortcut: read then claim, so N orders at once with new phones can all pass the count check (up to N over); a DB trigger if that matters.
+    phones = dao.claimed_phones(voucher["campaign"], user_id)
+    if phone not in phones and len(phones) >= s["paskulitan_voucher_count"]:
+        raise _error(409, "voucher_phone_limit", "This account already used vouchers with too many phone numbers")
+    if dao.claim_phone(voucher["campaign"], phone, user_id) != user_id:
+        raise _error(409, "voucher_phone_used", "This phone number already used vouchers from another account")
     return {"voucher_id": voucher["id"], "discount_amount": amount}
 
 

@@ -1,16 +1,19 @@
 <script>
-import { Check, Mail, UserCheck } from 'lucide-vue-next'
+import { Check, Ticket, UserCheck } from 'lucide-vue-next'
 import { usePaskulitanStore } from '@/stores/paskulitan/paskulitanStore'
+import { formatVnd } from '@/utils/priceDisplay'
 
 // Screen B: registered. "Register another person" is for the tablet at the party (signs this guest out).
 export default {
-    components: { Check, Mail, UserCheck },
+    components: { Check, Ticket, UserCheck },
 
     computed: {
         store() {
             return usePaskulitanStore()
         },
     },
+
+    methods: { formatVnd },
 }
 </script>
 
@@ -19,7 +22,7 @@ export default {
         <div class="tick"><Check :size="28" aria-hidden="true" /></div>
         <h2 class="pk-card-heading">{{ $t('paskulitan_page.done_heading') }}</h2>
         <ul class="pk-card-text pk-list">
-            <li><Mail :size="18" aria-hidden="true" />{{ $t('paskulitan_page.done_email', { email: store.registeredEmail }) }}</li>
+            <li><Ticket :size="18" aria-hidden="true" />{{ $t('paskulitan_page.done_vouchers', { count: store.status.voucher_count, voucher: formatVnd(store.status.voucher_vnd) }) }}</li>
             <li><UserCheck :size="18" aria-hidden="true" />{{ $t('paskulitan_page.done_account') }}</li>
         </ul>
     </div>
