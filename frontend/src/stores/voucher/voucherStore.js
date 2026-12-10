@@ -10,7 +10,7 @@ export const useVoucherStore = defineStore('voucherStore', {
             wallet: null,          // GET /vouchers
             walletFailed: false,
             selectedId: null,      // the voucher picked in the cart
-            orderError: null,      // voucher_in_use | voucher_phone_used | voucher_not_applicable, from POST /orders
+            orderError: null,      // voucher_in_use | voucher_phone_used | voucher_phone_required | voucher_not_applicable, from POST /orders
             activation: null,      // { state: 'ok' | 'invalid' | 'error', email }
         }
     },

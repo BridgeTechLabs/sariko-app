@@ -115,7 +115,8 @@ def fakes(monkeypatch):
     created.clear()
     claims.clear()
     state.clear()
-    state.update(price=100000, fee=25000, today=date(2026, 12, 20))
+    # the buyer has a VN mobile on the profile, like real buyers (QĐ-E4 refuses a voucher order with no phone at all)
+    state.update(price=100000, fee=25000, today=date(2026, 12, 20), profile_phone="0909 000 001")
     for module, name, fake in [(orders, "DAOCartItems", FakeCartItems), (orders, "DAOOrders", FakeOrders),
                                (orders, "DAOSellerProfiles", FakeSellers), (orders, "DAOAdminConfig", FakeConfig),
                                (orders, "DAOOrderItems", FakeOrderItems), (orders, "DAOCarts", FakeCarts),
@@ -249,10 +250,27 @@ def test_v30_phone_limit_per_account():
     assert len(created) == 1
 
 
-# V26: pickup takes the profile phone; none = no layer-1 check
-def test_v26_pickup_without_profile_phone_not_blocked():
+# V26 / TC-E2 (2e, QĐ-E4): pickup takes the profile phone; no phone at all -> 409 voucher_phone_required, no claim, no order
+def test_v26_pickup_takes_profile_phone():
     place(method="pickup")
-    assert claims == {} and created[0]["discount_amount"] == 20000
+    assert claims == {"+84909000001": "buyer"} and created[0]["discount_amount"] == 20000
+
+
+@pytest.mark.parametrize("method, profile_phone", [
+    ("pickup", None),                 # pickup, no profile phone (the hole Jack closed 10/12)
+    ("delivery", None),               # delivery through the API without receiver_phone (QA SPEC 2e #4)
+    ("pickup", "12345"),              # a profile phone that is not a VN number counts as none
+])
+def test_e2_no_phone_refused(method, profile_phone):
+    state["profile_phone"] = profile_phone
+    assert refused("voucher_phone_required", method=method).status_code == 409
+    assert claims == {} and created == []
+
+
+def test_e2_delivery_receiver_phone_without_profile_phone():
+    state["profile_phone"] = None
+    place(receiver_phone="0902 222 222")
+    assert claims == {"+84902222222": "buyer"} and len(created) == 1
 
 
 def test_v26_pickup_profile_phone_of_another_account():
