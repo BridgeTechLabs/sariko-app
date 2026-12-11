@@ -345,6 +345,21 @@ def test_cancelled_voucher_info():
     assert vouchers.cancelled_voucher({"status": "done", "voucher_id": VOUCHER}) == {}
 
 
+
+# TC-F13 (2f): admin took the voucher back after the cancel -> voucher_id null (FK set null), discount_amount kept
+def test_f13_cancelled_order_whose_voucher_was_revoked(api, monkeypatch):
+    row = {"id": "o1", "status": "cancelled", "voucher_id": None, "discount_amount": 20000, "subtotal": 100000,
+           "delivery_fee": 25000, "total_amount": 105000}
+    monkeypatch.setattr(orders, "DAOOrders", type("O", (), {"read_order_by_id": lambda self, order_id, user_id: dict(row)}))
+    for name in ("cancel_after", "cancel_before", "confirm_by"):
+        monkeypatch.setattr(orders, name, lambda order: None)
+    monkeypatch.setattr(orders, "complaints_for_order", lambda order, user_id, role: {})
+    res = api(orders.router, user="buyer").get("/orders/o1")
+    assert res.status_code == 200
+    order = res.json()["order"]
+    assert "voucher_back" not in order and order["discount_amount"] == 20000
+
+
 # V29: alert above the hourly limit, once an hour
 def test_v29_alert_once_an_hour(monkeypatch):
     sent = []
