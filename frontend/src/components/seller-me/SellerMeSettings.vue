@@ -1,7 +1,8 @@
 <script>
 import { mapState, mapActions } from 'pinia';
-import { MapPin, Globe, FileText, Shield, Lock, Bell, ChevronRight, Receipt, MessageCircle, ExternalLink, MessageSquareWarning } from 'lucide-vue-next';
+import { MapPin, Globe, FileText, Shield, Lock, Bell, ChevronRight, Receipt, MessageCircle, ExternalLink, MessageSquareWarning, Megaphone } from 'lucide-vue-next';
 import { useAccountV2Store } from '@/stores/v2/account/accountStore';
+import { useAuthStore } from '@/stores/auth/authStore';
 import BaseSwitch from '@/components/v2/shared/BaseSwitch.vue';
 import SectionTitle from '@/components/shared/SectionTitle.vue';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '@/utils/support';
@@ -9,7 +10,7 @@ import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '@/utils/support';
 export default {
     name: 'SellerMeSettings',
 
-    components: { MapPin, Globe, FileText, Shield, Lock, Bell, ChevronRight, Receipt, MessageCircle, ExternalLink, MessageSquareWarning, BaseSwitch, SectionTitle },
+    components: { MapPin, Globe, FileText, Shield, Lock, Bell, ChevronRight, Receipt, MessageCircle, ExternalLink, MessageSquareWarning, Megaphone, BaseSwitch, SectionTitle },
 
     data() {
         return { supportEmail: SUPPORT_EMAIL, supportMailto: SUPPORT_MAILTO }
@@ -17,14 +18,24 @@ export default {
 
     computed: {
         ...mapState(useAccountV2Store, ['notifications']),
+        auth() {
+            return useAuthStore()
+        },
     },
 
     methods: {
         ...mapActions(useAccountV2Store, ['togglePush', 'syncPushState']),
+
+        // Turning promotions on may subscribe this device: "New order alerts" turns on with it (QĐ-A5)
+        async togglePromo() {
+            await this.auth.setPromoPush(!this.auth.promoPush, 'seller_settings')
+            this.syncPushState()
+        },
     },
 
     mounted() {
         this.syncPushState()
+        this.auth.loadPromoPush()
     },
 }
 </script>
@@ -39,6 +50,13 @@ export default {
                 <span class="menu-label">{{ $t('seller_me.menu_label_new_order_alerts') }}</span>
                 <!-- No v-model: the click bubbles up to the row, which toggles -->
                 <BaseSwitch :model-value="notifications.orderUpdates" :label="$t('seller_me.menu_label_new_order_alerts')" />
+            </div>
+
+            <div class="menu-item" @click="togglePromo">
+                <div class="menu-icon"><Megaphone size="18" /></div>
+                <span class="menu-label">{{ $t('promo_push.promo_label') }}<span class="menu-sub">{{
+                    $t(auth.promoPush && !notifications.orderUpdates ? 'promo_push.device_off_hint' : 'promo_push.consent_text') }}</span></span>
+                <BaseSwitch :model-value="!!auth.promoPush" :label="$t('promo_push.promo_label')" />
             </div>
 
             <router-link to="/account/address" class="menu-item">

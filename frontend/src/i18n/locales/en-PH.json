@@ -1558,5 +1558,21 @@
         "invalid_text": "This link is not valid. If it came from our email, please contact support.",
         "button_support": "Contact support",
         "error_network": "Couldn't reach SariKo. Check your connection and try again."
+    },
+    "promo_push": {
+        "section_title": "Notifications",
+        "order_updates_label": "Order updates",
+        "promo_label": "Events and promotions",
+        "consent_text": "Send me notifications about SariKo events and promotions. I can turn them off at any time in my account.",
+        "device_off_hint": "Turn on notifications on this device to receive them.",
+        "invite_heading": "Get SariKo event news",
+        "button_turn_on": "Turn on",
+        "button_not_now": "Not now",
+        "toast_on": "Turned on",
+        "toast_blocked": "Notifications are blocked for SariKo in your browser settings.",
+        "toast_iphone": "On iPhone, add SariKo to your Home Screen first, then turn this on.",
+        "toast_unsupported": "This browser cannot receive notifications.",
+        "toast_too_often": "You changed this too often today. Try again tomorrow.",
+        "toast_failed": "Couldn't save. Please try again."
     }
 }

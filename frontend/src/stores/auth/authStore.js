@@ -15,7 +15,7 @@ import { useReviewStore } from "@/stores/review/reviewStore";
 import { useComplaintStore } from "@/stores/complaint/complaintStore";
 import { useAddressStore } from "@/stores/address/addressStore";
 import { i18n } from "@/plugins/i18n";
-import { disablePush } from "@/composables/pushNotifications";
+import { enablePush, disablePush, getPushSubscription } from "@/composables/pushNotifications";
 import { fileToBase64 } from "@/utils/fileToBase64";
 
 const LANG_MAP = { 'Tiếng Việt': 'vi', 'English': 'en_ph', 'Fillipino': 'en_ph' };
@@ -88,6 +88,19 @@ function applyLocale(preferredLanguage) {
     localStorage.setItem('lang', locale);
 }
 
+function toast(key, positive = false) {
+    Notify.create({
+        classes: positive ? 'quasar-notify-positive' : 'quasar-notify-negative',
+        message: i18n.global.t(key),
+        progress: true,
+        position: 'bottom',
+    });
+}
+
+// Safari tab on iPhone / iPad (iPadOS says "Macintosh"): push only works once added to the Home Screen
+const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 // What a buyer still needs before checkout: the cart blocks Place order on these, the home banner lists them.
 export const BUYER_MISSING_ROUTES = { phone: '/account/profile', address: '/account/address' };
 
@@ -137,6 +150,10 @@ export const useAuthStore = defineStore("authStore", {
             _authSub: null,
             isPasswordRecovery: false,
             isResendingVerification: false,
+
+            // push: this device's subscription (order updates) and the account's event / promotion opt-in
+            pushOn: false,
+            promoPush: null,   // null until loaded
         }
     },
 
@@ -463,6 +480,54 @@ export const useAuthStore = defineStore("authStore", {
                 });
             } finally {
                 this.isLoading = false;
+            }
+        },
+
+        async syncPush() {
+            this.pushOn = !!(await getPushSubscription());
+        },
+
+        // Subscribes this device (one subscription for order updates and promotions). Call from a click:
+        // iOS only asks for permission inside one. Toasts why it could not; true when on.
+        async enableDevicePush() {
+            try {
+                const result = await enablePush();
+                this.pushOn = result === 'enabled';
+                if (result === 'blocked') toast('promo_push.toast_blocked');
+                if (result === 'unsupported') toast(isIos() ? 'promo_push.toast_iphone' : 'promo_push.toast_unsupported');
+            } catch (error) {
+                // subscribe() throws when the browser has no push service (e.g. Brave with Google push off)
+                console.warn(`authStore - enableDevicePush - ${error}`);
+                toast('account_v2.push_failed');
+            }
+            return this.pushOn;
+        },
+
+        // Buyer "Order updates". Off keeps the promotion opt-in: the device just stops receiving anything.
+        async togglePush() {
+            if (!this.pushOn) return this.enableDevicePush();
+            await disablePush().catch((error) => console.warn(`authStore - disablePush - ${error}`));
+            this.pushOn = false;
+        },
+
+        async loadPromoPush() {
+            try {
+                this.promoPush = (await apiUsers.getPromoPush()).on;
+            } catch (error) {
+                console.warn(`authStore - loadPromoPush - ${error}`);
+            }
+        },
+
+        // source: 'account' | 'seller_settings' | 'invite_order' | 'invite_paskulitan'
+        async setPromoPush(on, source) {
+            if (on && !(await this.enableDevicePush())) return;
+            try {
+                const locale = i18n.global.locale === 'vi' ? 'vi' : 'en-PH';
+                this.promoPush = (await apiUsers.setPromoPush({ on, locale, source })).on;
+                if (on) toast('promo_push.toast_on', true);
+            } catch (error) {
+                console.warn(`authStore - setPromoPush - ${error}`);
+                toast(error?.response?.status === 429 ? 'promo_push.toast_too_often' : 'promo_push.toast_failed');
             }
         },
 

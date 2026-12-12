@@ -7,6 +7,7 @@ import OrderActions from '@/components/order-details/OrderActions.vue';
 import OrderReviewSection from '@/components/order-details/OrderReviewSection.vue';
 import OrderComplaintSection from '@/components/complaints/OrderComplaintSection.vue';
 import DeliveryTracker from '@/components/order-details/DeliveryTracker.vue';
+import PromoPushInvite from '@/components/shared/PromoPushInvite.vue';
 import { useOrderStore } from '@/stores/order/orderStore.js';
 import { useDeliveryStore } from '@/stores/delivery/deliveryStore.js';
 import { useReviewStore } from '@/stores/review/reviewStore.js';
@@ -21,6 +22,7 @@ export default {
         OrderReviewSection,
         OrderComplaintSection,
         DeliveryTracker,
+        PromoPushInvite,
     },
 
     props: {
@@ -90,6 +92,7 @@ export default {
 
         <template #StatusHeader>
             <OrderStatusHeader />
+            <PromoPushInvite v-if="order?.payment_status === 'paid' && order.status !== 'cancelled'" source="invite_order" />
         </template>
 
         <template #DeliveryTracking>
