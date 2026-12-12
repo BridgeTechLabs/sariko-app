@@ -2,10 +2,11 @@
 import { Check, Ticket, UserCheck } from 'lucide-vue-next'
 import { usePaskulitanStore } from '@/stores/paskulitan/paskulitanStore'
 import { formatVnd } from '@/utils/priceDisplay'
+import PromoPushInvite from '@/components/shared/PromoPushInvite.vue'
 
 // Screen B: registered. "Register another person" is for the tablet at the party (signs this guest out).
 export default {
-    components: { Check, Ticket, UserCheck },
+    components: { Check, Ticket, UserCheck, PromoPushInvite },
 
     computed: {
         store() {
@@ -26,6 +27,7 @@ export default {
             <li><UserCheck :size="18" aria-hidden="true" />{{ $t('paskulitan_page.done_account') }}</li>
         </ul>
     </div>
+    <PromoPushInvite source="invite_paskulitan" />
     <q-btn flat no-caps class="pk-btn" to="/home" :label="$t('paskulitan_page.button_browse')" />
     <q-btn flat no-caps class="pk-btn-secondary" :label="$t('paskulitan_page.button_register_another')"
         @click="store.registerAnother()" />

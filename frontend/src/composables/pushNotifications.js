@@ -3,7 +3,7 @@ import apiUsers from '@/apis/users/apiUsers'
 // One subscription per device: buyer "Order updates" and seller "New order notifications"
 // are the same switch. Backend decides who gets what (services/push_service.py).
 
-function isPushSupported() {
+export function isPushSupported() {
     return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 }
 
