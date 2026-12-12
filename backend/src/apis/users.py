@@ -18,15 +18,25 @@ import time
 
 from core.auth import verify_token
 from core.phone import to_e164_vn
+from core.store_hours import VN_TZ
+from dao.dao_admin_config import DAOAdminConfig
 from dao.dao_users import DAOUsers
 from dao.dao_seller_profiles import DAOSellerProfiles
 from dao.dao_user_addresses import DAOUserAddresses
 from dao.dao_push_subscriptions import DAOPushSubscriptions
+from dao.dao_promo_push import DAOPromoPush
 from schemas import Schema
 from utils.storage import upload_image_base64
 
 router = APIRouter(prefix="/users")
 logger = logging.getLogger(__name__)
+
+# Legal text, not a parameter: the same sentence shows under the switch (i18n promo_push.consent_text, tested
+# word for word). A history row keeps the sentence it was given, so a change here leaves old rows as they were.
+PROMO_PUSH_CONSENT_TEXT = {
+    "en-PH": "Send me notifications about SariKo events and promotions. I can turn them off at any time in my account.",
+    "vi": "Gửi cho tôi thông báo về sự kiện và khuyến mãi của SariKo. Tôi có thể tắt bất cứ lúc nào trong tài khoản.",
+}
 
 
 @router.get("/info/me")
@@ -171,6 +181,32 @@ def create_push_subscription(body: Schema.RequestCreatePushSubscription, user=De
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"{repr(e)}",
         )
+
+
+@router.get("/me/promo-push")
+def get_promo_push(user=Depends(verify_token)):
+    return {"on": DAOPromoPush().is_on(user["id"])}
+
+
+@router.put("/me/promo-push")
+def set_promo_push(body: Schema.RequestSetPromoPush, user=Depends(verify_token)):
+    """Event / promotion push on / off (flow 20261212-admin-announcements QĐ-A2). Each change writes one consent
+    history row; no change (on when on) writes nothing."""
+    dao = DAOPromoPush()
+    now = datetime.datetime.now(VN_TZ)
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    # only turning ON is capped: taking consent back is always allowed (NĐ 13)
+    limit = DAOAdminConfig().get_positive_int("promo_push_changes_per_day", 20)
+    if body.on and dao.count_changes_since(user["id"], day_start) >= limit:
+        raise HTTPException(status_code=429, detail={"code": "too_many_changes",
+                                                     "message": "Changed too many times today"})
+    if dao.switch(user["id"], body.on, now.isoformat()):
+        try:
+            dao.add_history(user["id"], body.on, body.locale, PROMO_PUSH_CONSENT_TEXT[body.locale], body.source)
+        except Exception:
+            dao.switch(user["id"], not body.on, now.isoformat())   # no change without its consent row (NĐ 13 proof)
+            raise
+    return {"on": body.on}
 
 
 @router.get("/info/{user_id}")

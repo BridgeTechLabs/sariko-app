@@ -1560,5 +1560,21 @@
         "invalid_text": "Link này không dùng được. Nếu link lấy từ thư SariKo, hãy liên hệ hỗ trợ.",
         "button_support": "Liên hệ hỗ trợ",
         "error_network": "Không kết nối được SariKo. Kiểm tra mạng rồi thử lại."
+    },
+    "promo_push": {
+        "section_title": "Thông báo",
+        "order_updates_label": "Cập nhật đơn hàng",
+        "promo_label": "Sự kiện và khuyến mãi",
+        "consent_text": "Gửi cho tôi thông báo về sự kiện và khuyến mãi của SariKo. Tôi có thể tắt bất cứ lúc nào trong tài khoản.",
+        "device_off_hint": "Bật thông báo trên thiết bị này để nhận.",
+        "invite_heading": "Nhận tin sự kiện SariKo",
+        "button_turn_on": "Bật",
+        "button_not_now": "Để sau",
+        "toast_on": "Đã bật",
+        "toast_blocked": "Thông báo của SariKo đang bị chặn trong cài đặt trình duyệt.",
+        "toast_iphone": "Trên iPhone, hãy thêm SariKo vào Màn hình chính trước, rồi bật lại.",
+        "toast_unsupported": "Trình duyệt này không nhận được thông báo.",
+        "toast_too_often": "Bạn đã đổi quá nhiều lần hôm nay. Thử lại ngày mai.",
+        "toast_failed": "Chưa lưu được. Vui lòng thử lại."
     }
 }

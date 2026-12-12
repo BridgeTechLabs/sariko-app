@@ -23,6 +23,7 @@ from schemas.request_set_pinned import RequestSetPinned
 # User Profile API
 from schemas.request_update_profile import RequestUpdateProfile
 from schemas.request_create_push_subscription import RequestCreatePushSubscription
+from schemas.request_set_promo_push import RequestSetPromoPush
 
 # User Addresses API
 from schemas.request_create_user_address import RequestCreateUserAddress
@@ -77,6 +78,7 @@ class Schema:
 
     RequestUpdateProfile = RequestUpdateProfile
     RequestCreatePushSubscription = RequestCreatePushSubscription
+    RequestSetPromoPush = RequestSetPromoPush
 
     RequestCreateUserAddress = RequestCreateUserAddress
     RequestUpdateUserAddress = RequestUpdateUserAddress

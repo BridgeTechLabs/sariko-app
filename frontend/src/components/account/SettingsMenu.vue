@@ -1,10 +1,12 @@
 <script>
-import { User, MapPin, Globe, Lock, ChevronRight, Inbox, Ticket } from 'lucide-vue-next';
+import { User, MapPin, Globe, Lock, ChevronRight, Inbox, Ticket, Bell, Megaphone } from 'lucide-vue-next';
 import { useChatStore } from '@/stores/chat/chatStore';
 import { useVoucherStore } from '@/stores/voucher/voucherStore';
+import { useAuthStore } from '@/stores/auth/authStore';
+import BaseSwitch from '@/components/v2/shared/BaseSwitch.vue';
 
 export default {
-    components: { User, MapPin, Globe, Lock, ChevronRight, Inbox, Ticket },
+    components: { User, MapPin, Globe, Lock, ChevronRight, Inbox, Ticket, Bell, Megaphone, BaseSwitch },
 
     computed: {
         inboxBadge() {
@@ -14,10 +16,15 @@ export default {
         showVouchers() {
             return useVoucherStore().showInMenu
         },
+        auth() {
+            return useAuthStore()
+        },
     },
 
     mounted() {
         useVoucherStore().loadWallet()
+        this.auth.syncPush()
+        this.auth.loadPromoPush()
     },
 }
 </script>
@@ -57,6 +64,23 @@ export default {
                 <span class="menu-label">{{ $t('account_page.menu_label_change_password') }}</span>
                 <ChevronRight size="16" class="menu-arrow" />
             </router-link>
+        </div>
+
+        <div class="section-title section-gap">{{ $t('promo_push.section_title') }}</div>
+        <div class="menu-group">
+            <!-- No v-model on the switches: the click bubbles up to the row, which toggles -->
+            <div class="menu-item" @click="auth.togglePush()">
+                <div class="menu-icon"><Bell size="18" /></div>
+                <span class="menu-label">{{ $t('promo_push.order_updates_label') }}</span>
+                <BaseSwitch :model-value="auth.pushOn" :label="$t('promo_push.order_updates_label')" />
+            </div>
+
+            <div class="menu-item" @click="auth.setPromoPush(!auth.promoPush, 'account')">
+                <div class="menu-icon"><Megaphone size="18" /></div>
+                <span class="menu-label">{{ $t('promo_push.promo_label') }}<span class="menu-sub">{{
+                    $t(auth.promoPush && !auth.pushOn ? 'promo_push.device_off_hint' : 'promo_push.consent_text') }}</span></span>
+                <BaseSwitch :model-value="!!auth.promoPush" :label="$t('promo_push.promo_label')" />
+            </div>
         </div>
     </div>
 </template>
@@ -118,6 +142,19 @@ export default {
 
 .menu-arrow {
     color: var(--text-muted);
+}
+
+.section-gap {
+    margin-top: 20px;
+}
+
+.menu-sub {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--text-secondary);
 }
 
 .menu-badge {
