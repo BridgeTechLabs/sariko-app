@@ -23,8 +23,9 @@ select pg_temp.expect_error('kind check', $$insert into public.admin_announcemen
   body_vi, url, actor, people, devices) values ('service', 'buyers', 'T', 'T', 'T', 'T', '/home', 'TEST admin', 0, 0)$$,
   '%admin_announcements_kind_check%');
 
-select pg_temp.expect('settings', '1,8,21'::text, (select string_agg(value::text, ',' order by value::int)
-  from public.admin_settings where key in ('announcement_promo_max_per_day', 'announcement_send_from_hour',
-                                           'announcement_send_until_hour')));
+-- Admins change these on DEV, so check presence and sign only; the defaults (1, 8, 21) live in the migration.
+select pg_temp.expect('settings: 3 keys, all positive', 3::bigint, (select count(*) from public.admin_settings
+  where key in ('announcement_promo_max_per_day', 'announcement_send_from_hour', 'announcement_send_until_hour')
+    and jsonb_typeof(value) = 'number' and (value #>> '{}')::numeric > 0 and (value #>> '{}')::numeric % 1 = 0));
 
 rollback;

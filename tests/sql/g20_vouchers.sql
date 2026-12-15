@@ -7,7 +7,8 @@ begin;
 
 \ir ../../backend/supabase/migrations/20261208090000_vouchers.sql
 \ir ../../backend/supabase/migrations/20261208090000_vouchers.sql
-select pg_temp.expect('switch starts off', '0'::jsonb, (select value from public.admin_settings where key = 'paskulitan_voucher_enabled'));
+-- the switch exists and is 0 or 1; admins flip it on DEV (L117), the migration seeds 0
+select pg_temp.expect('switch is 0 or 1', true, (select value in ('0'::jsonb, '1'::jsonb) from public.admin_settings where key = 'paskulitan_voucher_enabled'));
 
 -- a sign-up with a token (the email job stores only the hash)
 create temp table g20 as select pg_temp.t_user('g20 buyer') as buyer, pg_temp.t_seller('g20 store') as seller;
