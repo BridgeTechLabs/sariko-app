@@ -26,8 +26,9 @@ select pg_temp.expect_error('locale check', $$insert into public.history_promo_p
 select pg_temp.expect_error('source check', $$insert into public.history_promo_push_consent (user_id, opted_in, locale, consent_text, source)
   select uid, true, 'vi', 'TEST', 'x' from g23$$, '%history_promo_push_consent_source_check%');
 
-select pg_temp.expect('setting', '20'::jsonb,
-  (select value from public.admin_settings where key = 'promo_push_changes_per_day'));
+-- the key exists and is > 0; its value is the admin's to change on DEV (L117: never pin 20 here)
+select pg_temp.expect('setting', true,
+  (select jsonb_typeof(value) = 'number' and (value #>> '{}')::numeric > 0 and (value #>> '{}')::numeric % 1 = 0 from public.admin_settings where key = 'promo_push_changes_per_day'));
 
 -- TC-A18: delete the account -> no FK error, its consent rows are gone
 delete from auth.users where id = (select uid from g23);

@@ -7,7 +7,7 @@ begin;
 \ir ../../backend/supabase/migrations/20261121180000_promo_banners.sql
 \ir ../../backend/supabase/migrations/20261121180000_promo_banners.sql
 select pg_temp.expect('TC-4 one setting row', 1::bigint, (select count(*) from public.admin_settings where key = 'promo_banner_max'));
-select pg_temp.expect('TC-4 setting 10', '10'::jsonb, (select value from public.admin_settings where key = 'promo_banner_max'));
+select pg_temp.expect('TC-4 setting > 0', true, (select jsonb_typeof(value) = 'number' and (value #>> '{}')::numeric > 0 and (value #>> '{}')::numeric % 1 = 0 from public.admin_settings where key = 'promo_banner_max'));   -- L117: the migration seeds 10
 
 select pg_temp.expect_error('TC-4 http link', $$insert into public.admin_promo_banners (image_url, link_url, position)
   values ('https://x/a.webp', 'http://x', 1)$$, '%admin_promo_banners_link_url_check%');
