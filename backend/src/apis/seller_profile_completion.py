@@ -196,6 +196,15 @@ def save_profile_completion(body: Schema.RequestSellerProfileCompletion, request
     dao, seller, app, id_documents = _load(user)
     version = settings["seller_agreement_version"]
 
+    # Locked rows: a group that is already complete is not rewritten here (changes go through the admin until the
+    # seller edit + admin review flow exists). Checked first, so a locked request tells nothing about its data.
+    open_groups = missing_groups(seller, app, id_documents, version)
+    locked = [g for g in GROUPS if g != "id_document" and getattr(body, g, None) is not None and g not in open_groups]
+    if body.full_name is not None and "identity" not in open_groups and not holder_mismatch(seller, app) and "identity" not in locked:
+        locked.insert(0, "identity")   # the name fix is for a holder that lacks a word of the ID name
+    if locked:
+        raise _error(409, "group_locked", "This section is already complete", groups=locked)
+
     # The form sends every missing group at once (id_document is a separate upload), so an
     # application row is never created half-filled.
     sent = {g for g in GROUPS if getattr(body, g, None) is not None}
@@ -309,6 +318,8 @@ def upload_id_document(body: Schema.RequestUploadOnboardingFile, user=Depends(ve
     """Passport photo of a foreign seller. Vietnamese sellers give the ID number only (Q6)."""
     settings = _settings()
     dao, seller, app, id_documents = _load(user)
+    if not {"id_document", "identity"} & set(missing_groups(seller, app, id_documents, settings["seller_agreement_version"])):
+        raise _error(409, "group_locked", "This section is already complete", groups=["id_document"])
     store_id_document(dao, app, id_documents, body, settings)
     dao, seller, app, id_documents = _load(user)
     return _state(dao, user, seller, app, id_documents, settings)
