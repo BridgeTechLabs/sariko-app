@@ -94,7 +94,7 @@ export default {
             return `${v.slice(6, 8)}/${v.slice(4, 6)}/${v.slice(0, 4)}`
         },
         payloadGroups() {
-            return this.shown.filter(g => !['pickup_address', 'id_document'].includes(g))
+            return this.shown.filter(g => !['pickup_address', 'id_document'].includes(g) && this.missing.includes(g))
         },
     },
 
@@ -103,6 +103,11 @@ export default {
 
         has(group) {
             return this.shown.includes(group)
+        },
+
+        // Still to send: shown when the page opened AND still missing after a save (the API refuses a complete group)
+        pending(group) {
+            return this.has(group) && this.missing.includes(group)
         },
 
         stepTitle(key) {
@@ -143,7 +148,7 @@ export default {
         payload() {
             const f = this.form
             const body = {}
-            if (this.has('identity')) {
+            if (this.pending('identity')) {
                 body.identity = {
                     full_name: f.full_name, date_of_birth: f.date_of_birth || null,
                     nationality: f.nationality === 'Other' ? f.nationality_other : f.nationality,
@@ -151,18 +156,18 @@ export default {
                     residential_address: f.residential_address, email: f.email,
                 }
             }
-            if (this.nameFix) body.full_name = f.full_name
-            if (this.has('tax')) {
+            if (this.nameFix && this.missing.includes('bank')) body.full_name = f.full_name
+            if (this.pending('tax')) {
                 body.tax = { tax_resident: f.tax_resident ? f.tax_resident === 'yes' : null, tax_code: f.tax_code }
             }
-            if (this.has('bank')) {
+            if (this.pending('bank')) {
                 body.bank = {
                     bank_name: f.bank_name === 'Other' ? f.bank_name_other : f.bank_name,
                     bank_account_number: f.bank_account_number, bank_account_holder: f.bank_account_holder,
                 }
             }
-            if (this.has('phone')) body.phone = f.phone
-            if (this.has('agreement')) {
+            if (this.pending('phone')) body.phone = f.phone
+            if (this.pending('agreement')) {
                 body.agreement = {
                     agreed: f.agree_accurate && f.agree_agreement, personal_data_consent: f.agree_data,
                     agreement_version: this.data.agreement_version_current, signature_name: f.signature_name,
