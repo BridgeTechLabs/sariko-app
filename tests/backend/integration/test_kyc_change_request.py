@@ -75,7 +75,7 @@ class GwDAO(FakeDAO):
 
 
 def make_complete(**kw):
-    base.make_complete(**kw)
+    base.make_complete(**{"tax_code": body()["tax"].get("tax_code"), **kw})   # stored = what body() sends
     DB.sellers[SELLER_A]["tax_resident"] = True   # seller_profiles has it too (the payouts read it there)
 
 
