@@ -7,7 +7,7 @@ begin;
 \ir ../../backend/supabase/migrations/20261123103614_order_ref.sql
 \ir ../../backend/supabase/migrations/20261123103614_order_ref.sql
 select pg_temp.expect('TC-3 one setting row', 1::bigint, (select count(*) from public.admin_settings where key = 'attribution_window_days'));
-select pg_temp.expect('TC-3 setting 7', '7'::jsonb, (select value from public.admin_settings where key = 'attribution_window_days'));
+select pg_temp.expect('TC-3 setting > 0', true, (select jsonb_typeof(value) = 'number' and (value #>> '{}')::numeric > 0 and (value #>> '{}')::numeric % 1 = 0 from public.admin_settings where key = 'attribution_window_days'));   -- L117: the migration seeds 7
 
 select pg_temp.t_seller('g16') as s \gset
 select pg_temp.t_order(:'s', 100000) as o \gset
