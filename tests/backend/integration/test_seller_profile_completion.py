@@ -8,7 +8,7 @@ import base64
 import copy
 import io
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi import FastAPI
@@ -51,12 +51,12 @@ def complete_app(sid, **kw):
 
 
 class DB:
-    sellers, apps, files, users = {}, {}, [], {}
+    sellers, apps, files, users, requests = {}, {}, [], {}, []
 
 
 class FakeDAO:
-    def read_seller(self, user_id):
-        sid = USERS.get(user_id)
+    def read_seller(self, value, column="user_id"):
+        sid = value if column == "id" else USERS.get(value)
         return copy.deepcopy(DB.sellers.get(sid)) if sid else None
 
     def read_user_email(self, user_id):
@@ -91,12 +91,54 @@ class FakeDAO:
         DB.files.append(data)
         return data
 
+    # change requests (test_kyc_change_request.py); the one-pending index and the CHECKs of the table
+    def latest_change_request(self, seller_id, status=None):
+        rows = [r for r in DB.requests if r["seller_id"] == seller_id and (status is None or r["status"] == status)]
+        return copy.deepcopy(rows[-1]) if rows else None
+
+    def read_change_request(self, request_id):
+        return copy.deepcopy(next((r for r in DB.requests if r["id"] == request_id), None))
+
+    def count_change_requests_since(self, seller_id, since):
+        return sum(r["seller_id"] == seller_id and datetime.fromisoformat(r["created_at"]) >= datetime.fromisoformat(since)
+                   for r in DB.requests)
+
+    def create_change_request(self, data):
+        assert data["changes"] and set(data["changes"]) <= set(spc.REQUEST_GROUPS["identity"] + spc.REQUEST_GROUPS["tax"]
+                                                               + spc.REQUEST_GROUPS["bank"])
+        if any(r["seller_id"] == data["seller_id"] and r["status"] == "pending" for r in DB.requests):
+            raise type("APIError", (Exception,), {"code": "23505"})()
+        DB.requests.append({"status": "pending", "reason": None, "decided_by": None, "decided_at": None,
+                            "created_at": DB.clock(), **copy.deepcopy(data)})
+
+    def _decide(self, request_id, data, **match):
+        rows = [r for r in DB.requests if r["id"] == request_id and r["status"] == "pending"
+                and all(r[k] == v for k, v in match.items())]
+        for r in rows:
+            r.update(data)
+        return copy.deepcopy(rows)
+
+    def update_change_request_files(self, request_id, files):
+        return self._decide(request_id, {"files": files})
+
+    def cancel_change_request(self, request_id, seller_id):
+        return self._decide(request_id, {"status": "cancelled", "decided_at": "now"}, seller_id=seller_id)
+
+    def reject_change_request(self, request_id, decided_by, reason):
+        return self._decide(request_id, {"status": "rejected", "reason": reason, "decided_by": decided_by, "decided_at": "now"})
+
+    def list_id_documents(self, application_id):
+        return [f for f in DB.files if f["application_id"] == application_id and f["kind"] == "id_document"]
+
 
 class FakeConfig:
     raw = {}
 
     def get_positive_ints(self, defaults):
         return {k: DAOAdminConfig._positive_int(k, self.raw.get(k), d) for k, d in defaults.items()}
+
+    def get_positive_int(self, key, default):
+        return DAOAdminConfig._positive_int(key, self.raw.get(key), default)
 
 
 class FakeSupabase:
@@ -131,6 +173,8 @@ uploads = []
 def fake(monkeypatch):
     DB.sellers = {SELLER_A: seller(SELLER_A), SELLER_B: seller(SELLER_B, phone="+84901111111")}
     DB.apps, DB.files, DB.users = {}, [], {"user-a": "login-a@x.vn", "user-b": "login-b@x.vn"}
+    DB.requests = []
+    DB.clock = lambda: datetime.now(timezone.utc).isoformat()
     FakeConfig.raw = {"seller_agreement_version": VERSION}
     uploads.clear()
     monkeypatch.setattr(spc, "DAOSellerProfileCompletion", FakeDAO)
@@ -545,27 +589,27 @@ def test_tc8_no_name_box_when_the_holder_matches():
 
 
 def test_tc8_tc20_fixing_the_name_clears_bank_keeps_the_signature():
+    # 20261215-seller-kyc-edit QĐ-1b.2 (1B-27): no direct name fix any more; the name goes through a change request
+    # (test_kyc_change_request TC-1b.11), the holder alone is still saved here (TC-1b.24).
     _backfilled_without_middle_name()
     bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "NGUYEN VAN AN"}
-    r = client().post(P, json={"bank": bank, "full_name": " Nguyễn  Văn An "})
-    assert r.status_code == 200, r.text
-    assert r.json()["complete"] is True and r.json()["name_mismatch"] is False
-    app = DB.apps[f"app-{SELLER_A}"]
-    assert app["full_name"] == "Nguyễn Văn An" and app["signature_name"] == "An Nguyễn"   # no new signature
-    assert app["status"] == "submitted"   # a changed name goes back to review (Q13)
+    _locked({"bank": bank, "full_name": " Nguyễn  Văn An "}, ["identity"])
+    assert DB.apps[f"app-{SELLER_A}"]["full_name"] == "An Nguyễn"
 
 
 def test_tc8_the_new_name_must_still_match_the_holder():
+    # QĐ-1b.2: the name fix is a change request now; the same two refusals there, nothing sent.
     _backfilled_without_middle_name()
-    bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "NGUYEN VAN AN"}
-    _refused({"bank": bank, "full_name": "Trần Thị B"}, 400, "bank_holder_mismatch")
-    _refused({"bank": bank, "full_name": "Nguyễn Văn An2"}, 422, "invalid_full_name")
+    for name, status, code in (("Trần Thị B", 400, "bank_holder_mismatch"), ("Nguyễn Văn An2", 422, "invalid_full_name")):
+        r = client().post(P + "/change-request", json={"identity": {**body()["identity"], "full_name": name}})
+        assert r.status_code == status and r.json()["detail"]["code"] == code, r.text
+    assert DB.requests == []
 
 
 def test_tc8_holder_still_mismatching_without_the_bank_card_is_refused():
+    # QĐ-1b.2: full_name at the top of the body has no direct way any more -> locked like any identity change
     _backfilled_without_middle_name()
-    r = client().post(P, json={"full_name": "Nguyễn Văn An"})
-    assert r.status_code == 400 and r.json()["detail"]["groups"] == ["bank"]
+    _locked({"full_name": "Nguyễn Văn An"}, ["identity"])
 
 
 def test_tc9_full_name_is_the_identity_name():
@@ -655,9 +699,12 @@ def test_lr_tc15_the_missing_group_still_saves():
 
 
 def test_lr_tc16_name_fix_with_bank_still_works():
+    # QĐ-1b.6: name off -> the holder alone is saved here; with full_name -> 409 (the name goes through a request)
     _backfilled_without_middle_name()
-    bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "NGUYEN VAN AN"}
-    assert client().post(P, json={"bank": bank, "full_name": "Nguyễn Văn An"}).status_code == 200
+    bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "AN NGUYEN"}
+    _locked({"bank": bank, "full_name": "Nguyễn Văn An"}, ["identity"])
+    assert client().post(P, json={"bank": bank}).status_code == 200
+    assert DB.sellers[SELLER_A]["bank_account_holder"] == "AN NGUYEN"
 
 
 def test_lr_tc17_full_name_alone_is_locked_when_nothing_is_off():
@@ -696,14 +743,21 @@ def test_lr_tc24_name_mismatch_opens_bank_only():
     _backfilled_without_middle_name()
     bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "AN NGUYEN"}
     _locked({"bank": bank, "identity": body()["identity"]}, ["identity"])
+    # QĐ-1b.6 (G1): the account number cannot change while the names are off
+    r = client().post(P, json={"bank": {**bank, "bank_account_number": "9999999999"}})
+    assert r.status_code == 409 and r.json()["detail"] == {**r.json()["detail"], "code": "bank_holder_only",
+                                                            "field": "bank_account_number"}
     assert client().post(P, json={"bank": bank}).status_code == 200
 
 
 def test_lr_tc25_seller_without_an_application_but_with_a_bank():
     DB.sellers[SELLER_A].update(phone="+84901234567", lat=10.77, lon=106.70, bank_name="VCB",
                                 bank_account_number="0123456789", bank_account_holder="TRAN THI B")
-    _locked(body(phone=None, pickup_address=None), ["bank"])
+    # T236 / QĐ-1b.6 b: no application yet -> the bank opens for the holder only; same account, holder of the new name
     _refused(body(phone=None, pickup_address=None, bank=None), 400, "bank_holder_mismatch")
+    r = client().post(P, json=body(phone=None, pickup_address=None))
+    assert r.status_code == 200, r.text
+    assert DB.sellers[SELLER_A]["bank_account_holder"] == "NGUYEN VAN AN"
 
 
 def test_lr_tc27_the_same_body_twice_keeps_the_first_save():
