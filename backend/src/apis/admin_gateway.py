@@ -266,6 +266,7 @@ def read_kyc_change_request(request_id: UUID):
     seller = _seller(dao, req["seller_id"])
     app = dao.read_application(seller["id"])
     keys = set(req["changes"]) | set(req["old_values"])
+    name, holder = (req["changes"].get(f, spc.stored(seller, app, f)) for f in ("full_name", "bank_account_holder"))
     return {
         "success": True,
         "request": _request_row(req, seller.get("store_name") or "", app),
@@ -276,6 +277,7 @@ def read_kyc_change_request(request_id: UUID):
         "payouts_pending": dao.count_payouts(seller["id"], "pending"),
         "payout_processing": dao.count_payouts(seller["id"], "processing") > 0,
         "stale": any(spc.stored(seller, app, f) != v for f, v in req["old_values"].items()),
+        "holder_mismatch": bool(name and holder) and not bank_holder_matches(holder, name),   # QĐ-1b.50: a warning, no block
         "identity_status": (app or {}).get("status"),
         "identity_application_id": (app or {}).get("id"),
         "reason": req["reason"],
