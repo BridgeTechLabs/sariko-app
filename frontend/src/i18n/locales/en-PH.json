@@ -224,7 +224,7 @@
         },
         "section_featured_dishes": {
             "title": "Featured Dishes",
-            "button_label_view_store": "View store"
+            "button_see_all": "See all ({n})"
         },
         "section_promo": {
             "dismiss_aria": "Dismiss promotions"

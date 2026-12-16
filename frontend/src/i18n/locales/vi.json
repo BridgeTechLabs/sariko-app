@@ -224,7 +224,7 @@
         },
         "section_featured_dishes": {
             "title": "Món nổi bật",
-            "button_label_view_store": "Xem cửa hàng"
+            "button_see_all": "Xem tất cả ({n})"
         },
         "section_promo": {
             "dismiss_aria": "Đóng quảng cáo"
