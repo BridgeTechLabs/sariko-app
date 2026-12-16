@@ -1,7 +1,7 @@
 from datetime import date
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 # Every group optional: the form sends only what the seller still has to fill in.
 # Fields are loose on purpose; the API checks them and answers 400 with a code (same codes as /join).
@@ -52,6 +52,23 @@ class RequestSellerProfileCompletion(BaseModel):
     full_name: Optional[str] = Field(default=None, max_length=300)  # name fix when only the bank holder mismatches
     pickup_address: Optional[ProfilePickupAddress] = None
     agreement: Optional[ProfileAgreement] = None
+
+
+class RequestKycChangeRequest(BaseModel):
+    """A change to a complete ID / tax / bank group, sent for admin review (docs/dev/20261215-seller-kyc-edit
+    QĐ-1b.8). Unknown keys are ignored, like the form's own endpoint; the table's CHECK is the last net."""
+    identity: Optional[ProfileIdentity] = None
+    tax: Optional[ProfileTax] = None
+    bank: Optional[ProfileBank] = None
+    file_base64: Optional[str] = None   # one passport photo; a second one goes to /change-request/files
+
+
+class RequestKycChangeDecision(BaseModel):
+    decided_by: str = Field(min_length=1, max_length=300)
+
+
+class RequestKycChangeReject(RequestKycChangeDecision):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class RequestAdminSellerKyc(BaseModel):

@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import Optional
 
 from dao.dao_base import DAOBase
@@ -9,6 +10,11 @@ APP_FIELDS = (
     "id_expiry_date, email, residential_address, tax_code, tax_resident, agreement_version, "
     "personal_data_consent_at, signature_name, agreed_at"
 )
+REQUEST_FIELDS = "id, seller_id, status, changes, old_values, files, reason, decided_by, created_at, decided_at"
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 class DAOSellerProfileCompletion(DAOBase):
@@ -59,3 +65,52 @@ class DAOSellerProfileCompletion(DAOBase):
 
     def delete_file(self, file_id: str) -> None:
         self._supabase_client.table("onboarding_files").delete().eq("id", file_id).execute()
+
+    # Change requests of complete groups (docs/dev/20261215-seller-kyc-edit QĐ-1b.1): service role only.
+    def _requests(self):
+        return self._supabase_client.table("admin_kyc_change_requests")
+
+    def latest_change_request(self, seller_id: str, status: str = None) -> Optional[dict]:
+        q = self._requests().select(REQUEST_FIELDS).eq("seller_id", seller_id)
+        rows = (q.eq("status", status) if status else q).order("created_at", desc=True).limit(1).execute().data
+        return rows[0] if rows else None
+
+    def read_change_request(self, request_id: str) -> Optional[dict]:
+        rows = self._requests().select(REQUEST_FIELDS).eq("id", request_id).execute().data
+        return rows[0] if rows else None
+
+    def count_change_requests_since(self, seller_id: str, since: str) -> int:
+        return self._requests().select("id", count="exact").eq("seller_id", seller_id).gte("created_at", since).execute().count
+
+    def create_change_request(self, data: dict) -> None:
+        self._requests().insert(data).execute()
+
+    def _decide(self, request_id: str, data: dict, **match) -> list:
+        """Only a pending request changes; returns the rows changed (none = not pending any more)."""
+        q = self._requests().update(data).eq("id", request_id).eq("status", "pending")
+        for col, value in match.items():
+            q = q.eq(col, value)
+        return q.execute().data or []
+
+    def update_change_request_files(self, request_id: str, files: list) -> list:
+        return self._decide(request_id, {"files": files})
+
+    def cancel_change_request(self, request_id: str, seller_id: str) -> list:
+        return self._decide(request_id, {"status": "cancelled", "decided_at": _now()}, seller_id=seller_id)
+
+    def reject_change_request(self, request_id: str, decided_by: str, reason: str) -> list:
+        return self._decide(request_id, {"status": "rejected", "reason": reason, "decided_by": decided_by,
+                                         "decided_at": _now()})
+
+    def apply_change_request(self, request_id: str, decided_by: str) -> dict:
+        return self._supabase_client.rpc("admin_apply_kyc_change_request",
+                                         {"p_request_id": request_id, "p_decided_by": decided_by}).execute().data
+
+    def list_change_requests(self, status: str) -> list:
+        """Newest first, at most 100 (the admin queue)."""
+        q = self._requests().select(REQUEST_FIELDS + ", seller_profiles(store_name)")
+        return ((q.eq("status", status) if status else q).order("created_at", desc=True).limit(100).execute()).data or []
+
+    def count_payouts(self, seller_id: str, status: str) -> int:
+        return (self._supabase_client.table("admin_payouts").select("id", count="exact")
+                .eq("seller_id", seller_id).eq("status", status).execute()).count

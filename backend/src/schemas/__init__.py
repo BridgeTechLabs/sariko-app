@@ -40,7 +40,8 @@ from schemas.request_create_review import RequestCreateReview
 from schemas.request_update_order_status import RequestUpdateOrderStatus
 from schemas.request_set_store_open import RequestSetStoreOpen
 from schemas.request_set_store_hours import RequestSetStoreHours
-from schemas.request_seller_profile_completion import RequestAdminSellerKyc, RequestSellerProfileCompletion
+from schemas.request_seller_profile_completion import (RequestAdminSellerKyc, RequestKycChangeDecision, RequestKycChangeReject,
+                                                       RequestKycChangeRequest, RequestSellerProfileCompletion)
 
 # Seller Menu — Categories
 from schemas.request_create_category import RequestCreateCategory
@@ -93,6 +94,9 @@ class Schema:
     RequestSetStoreHours = RequestSetStoreHours
     RequestSellerProfileCompletion = RequestSellerProfileCompletion
     RequestAdminSellerKyc = RequestAdminSellerKyc
+    RequestKycChangeRequest = RequestKycChangeRequest
+    RequestKycChangeDecision = RequestKycChangeDecision
+    RequestKycChangeReject = RequestKycChangeReject
 
     RequestCreateCategory = RequestCreateCategory
     RequestUpdateCategory = RequestUpdateCategory

@@ -43,6 +43,12 @@ def remove_private(bucket: str, path: str) -> None:
     get_supabase_client().storage.from_(bucket).remove([path])
 
 
+def list_private(bucket: str, folder: str, prefix: str) -> list:
+    """Paths of the objects directly in folder whose name starts with prefix."""
+    rows = get_supabase_client().storage.from_(bucket).list(folder, {"search": prefix, "limit": 1000})
+    return [f"{folder}/{r['name']}" for r in rows if r["name"].startswith(prefix)]
+
+
 def signed_url(bucket: str, path: str, expires_in: int) -> str:
     """Temporary read link to a private object (the browser cannot read private buckets)."""
     return get_supabase_client().storage.from_(bucket).create_signed_url(path, expires_in)["signedURL"]
