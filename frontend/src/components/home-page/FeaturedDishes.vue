@@ -46,13 +46,6 @@ export default {
         <div class="title">
             🔥 {{ $t("home_page.section_featured_dishes.title") }}
         </div>
-        <div class="button-see-all">
-            <q-btn
-            no-caps
-            style="color: #bb8221; font-size: 12px; font-weight: 700;"
-            :label="$t('home_page.section_featured_dishes.button_label_view_store')" 
-            />
-        </div>
 
     </div>
     <div>
@@ -79,8 +72,8 @@ export default {
             </div>
         </div>
         <div v-if="hasMore" class="see-all-container">
-            <q-btn class="btn-see-all" flat dense no-caps>
-                See all ({{ featuredDishes.length }})
+            <q-btn class="btn-see-all" flat no-caps @click="maxVisible = featuredDishes.length">
+                {{ $t('home_page.section_featured_dishes.button_see_all', { n: featuredDishes.length }) }}
             </q-btn>
         </div>
     </div>
@@ -116,5 +109,6 @@ export default {
     color: $accent;
     font-size: 13px;
     font-weight: 600;
+    min-height: 44px;
 }
 </style>
