@@ -128,6 +128,7 @@ def test_tc_1b_1_bank_change_waits_for_review():
     assert req["status"] == "pending" and req["fields"] == ["bank_account_number"]
     assert req["new"] == {"bank_account_number": "•••• 3210"} and "9876543210" not in str(state)
     assert req["photo_count"] == 0 and req["photo_required"] is False
+    assert state["limits"]["review_days"] == 2   # the form's "usually done in n working days"
     assert pending()[0]["old_values"] == {"bank_account_number": "0123456789"}
 
 
@@ -230,11 +231,14 @@ def test_tc_1b_10_two_tabs_one_request(monkeypatch):
     assert r.status_code == 409 and code(r) == "request_pending" and len(DB.requests) == 1
 
 
-def test_tc_1b_11_name_and_holder_are_checked_on_the_final_values():
+def test_tc_1b_11_name_and_holder_are_not_compared():
+    # QĐ-1b.48: the admin compares them when approving; old_values still carry the pair (QĐ-1b.15)
     make_complete()
     r = send(identity(full_name="Trần Thị Bình"))
-    assert r.status_code == 400 and code(r) == "bank_holder_mismatch"
-    assert r.json()["detail"]["field"] == "bank_account_holder"
+    assert r.status_code == 201, r.text
+    assert pending()[0]["old_values"] == {"full_name": "Nguyễn Văn An", "bank_account_holder": "NGUYEN VAN AN"}
+    assert gw_post(f"{pending()[0]['id']}/approve", decided_by="ops@x").status_code == 200   # nor at approval
+    DB.requests.clear()
     r = send(bank(bank_account_holder="AN VAN NGUYEN"))   # holder only: the name goes into old_values too (L116)
     assert r.status_code == 201
     assert pending()[0]["old_values"] == {"bank_account_holder": "NGUYEN VAN AN", "full_name": "Nguyễn Văn An"}
@@ -242,6 +246,35 @@ def test_tc_1b_11_name_and_holder_are_checked_on_the_final_values():
     r = send({**identity(full_name="Trần Thị Bình"), **bank(bank_account_holder="TRAN THI BINH")})
     assert r.status_code == 201
     assert pending()[0]["changes"] == {"full_name": "Trần Thị Bình", "bank_account_holder": "TRAN THI BINH"}
+
+
+def test_tc_1b_47_form_body_new_name_with_its_holder():
+    """The edit form sends the ID card + the holder from the same card: numbers left empty keep the saved ones."""
+    make_complete()
+    r = send({**identity(full_name="Trần Thị Bình", id_number=""), **bank(bank_account_number="", bank_account_holder="TRAN THI BINH")})
+    assert r.status_code == 201, r.text
+    assert pending()[0]["changes"] == {"full_name": "Trần Thị Bình", "bank_account_holder": "TRAN THI BINH"}
+
+
+def test_tc_1b_47_off_holder_new_name_alone():
+    """Name off the holder: the ID card alone is sent (QĐ-1b.48); an email shown from the login, unchanged, goes as ""
+    so it is no change."""
+    make_complete(full_name="An Nguyễn", status="approved", email=None)
+    assert client().get(P).json()["prefill"]["email"] == "login-a@x.vn"
+    r = send(identity(full_name="Nguyễn Văn An", id_number="", email=""))
+    assert r.status_code == 201, r.text
+    assert pending()[0]["changes"] == {"full_name": "Nguyễn Văn An"}
+
+
+def test_tc_1b_48_name_and_holder_both_off_one_request():
+    """QĐ-1b.48 / 49: the ID name and the holder both off. Nothing is missing; one Save sends both for review."""
+    make_complete(full_name="An Nguyễn", status="approved")
+    DB.sellers[SELLER_A]["bank_account_holder"] = "NGUYEN VAN A"
+    assert client().get(P).json()["missing"] == []
+    r = send({**identity(full_name="Nguyễn Văn An", id_number="", email=""),
+              **bank(bank_account_number="", bank_account_holder="NGUYEN VAN AN")})
+    assert r.status_code == 201, r.text
+    assert pending()[0]["changes"] == {"full_name": "Nguyễn Văn An", "bank_account_holder": "NGUYEN VAN AN"}
 
 
 def test_tc_1b_12_old_client_first_and_last_name():
@@ -263,36 +296,25 @@ def test_tc_1b_20_no_application_cannot_send():
     assert DB.requests == []
 
 
-def test_tc_1b_24_name_off_holder_only_on_the_form():
+def test_tc_1b_24_name_off_bank_changes_wait_for_review():
+    # QĐ-1b.49: a holder off the ID name no longer opens the bank: every bank change is a request
     make_complete(full_name="An Nguyễn", status="approved")
     state = client().get(P).json()
-    assert state["bank_holder_only"] is True and "bank" in state["missing"]
-    # the bank cannot be sent for review while the holder is off; the name goes through a request
-    r = send(bank(bank_account_number="9876543210"))
-    assert r.status_code == 409 and code(r) == "group_open" and r.json()["detail"]["groups"] == ["bank"]
-    b = {"bank_name": "vcb", "bank_account_number": "", "bank_account_holder": "AN NGUYEN"}
-    r = client().post(P, json={"bank": {**b, "bank_name": "ACB"}})
-    assert r.status_code == 409 and code(r) == "bank_holder_only" and r.json()["detail"]["field"] == "bank_name"
-    assert client().post(P, json={"bank": b}).status_code == 200
-    assert DB.sellers[SELLER_A]["bank_name"] == "VCB" and DB.sellers[SELLER_A]["bank_account_holder"] == "AN NGUYEN"
-    r = client().post(P, json={"full_name": "Nguyễn Văn An"})
-    assert r.status_code == 409 and r.json()["detail"]["groups"] == ["identity"]
-    # a change without the name or the bank is not held up by the names (only those two are compared)
-    DB.sellers[SELLER_A]["bank_account_holder"] = "NGUYEN VAN AN"
-    assert send(identity(full_name="An Nguyễn", residential_address="9 Nguyen Hue")).status_code == 201
+    assert state["missing"] == [] and "bank_holder_only" not in state and "name_mismatch" not in state
+    base._locked({"bank": {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "AN NGUYEN"}}, ["bank"])
+    assert send(bank(bank_account_number="9876543210")).status_code == 201
 
 
-def test_tc_1b_33_no_application_holder_follows_the_new_name():
+def test_tc_1b_33_no_application_the_bank_stays_as_it_is():
+    # QĐ-1b.49: a complete bank is not on the form; the ID is filled in, the admin compares the names
     DB.sellers[SELLER_A].update(phone="+84901234567", lat=10.77, lon=106.70, bank_name="VCB",
                                 bank_account_number="0123456789", bank_account_holder="NGUYEN VAN A")
-    assert client().get(P).json()["bank_holder_only"] is True
-    b = body(phone=None, pickup_address=None, identity={"full_name": "Nguyen Van B"},
-             agreement={"signature_name": "Nguyen Van B"}, bank={"bank_account_number": "", "bank_account_holder": "NGUYEN VAN A"})
-    r = client().post(P, json=b)
-    assert r.status_code == 400 and code(r) == "bank_holder_mismatch"
-    b["bank"]["bank_account_holder"] = "NGUYEN VAN B"
+    assert "bank" not in client().get(P).json()["missing"]
+    b = body(phone=None, pickup_address=None, bank=None, identity={"full_name": "Nguyen Van B"},
+             agreement={"signature_name": "Nguyen Van B"})
+    base._locked({**b, "bank": body()["bank"]}, ["bank"])
     assert client().post(P, json=b).status_code == 200
-    assert DB.sellers[SELLER_A]["bank_account_number"] == "0123456789"
+    assert DB.sellers[SELLER_A]["bank_account_holder"] == "NGUYEN VAN A"
 
 
 # B. Cancel (J1)
@@ -389,6 +411,21 @@ def test_tc_1b_15_admin_save_after_sending_shows_stale_and_the_kyc_card_knows():
     assert r.status_code == 409 and code(r) == "stale" and pending()[0]["id"] == rid and rec.sellers == []
 
 
+def test_tc_1b_50_detail_warns_when_name_and_holder_differ_after_approval():
+    make_complete()
+    assert send(identity(full_name="Trần Thị Bình")).status_code == 201
+    rid = pending()[0]["id"]
+    assert gw_get(f"/{rid}").json()["holder_mismatch"] is True
+    assert gw_post(f"{rid}/approve", decided_by="ops@x").status_code == 200   # a warning, not a block
+    DB.requests.clear()
+    make_complete()
+    assert send({**identity(full_name="Trần Thị Bình"), **bank(bank_account_holder="TRAN THI BINH")}).status_code == 201
+    assert gw_get(f"/{pending()[0]['id']}").json()["holder_mismatch"] is False
+    DB.sellers[SELLER_A]["bank_account_holder"] = None   # one of the two missing: no warning
+    DB.requests[-1]["changes"].pop("bank_account_holder")
+    assert gw_get(f"/{pending()[0]['id']}").json()["holder_mismatch"] is False
+
+
 @pytest.mark.parametrize("result", ["not_pending", "payout_processing", "photo_missing"])
 def test_tc_1b_16_function_refusals_are_409(result):
     rid = approved_identity_with_bank_request()
@@ -422,9 +459,9 @@ def test_tc_1b_20_gateway_refuses_a_bank_change_without_an_application():
 def test_tc_1b_42_two_step_bank_takeover_waits_for_the_id_review():
     DB.sellers[SELLER_A].update(phone="+84901234567", lat=10.77, lon=106.70, bank_name="VCB",
                                 bank_account_number="0123456789", bank_account_holder="NGUYEN VAN A")
-    b = body(phone=None, pickup_address=None, identity={"full_name": "Tran Thi X"},
-             agreement={"signature_name": "Tran Thi X"}, bank={"bank_account_number": "", "bank_account_holder": "TRAN THI X"})
-    assert client().post(P, json=b).status_code == 200          # QĐ-1b.6 b: holder follows the new name
+    b = body(phone=None, pickup_address=None, bank=None, identity={"full_name": "Tran Thi X"},
+             agreement={"signature_name": "Tran Thi X"})
+    assert client().post(P, json=b).status_code == 200          # QĐ-1b.49: the complete bank is not on the form
     assert send(bank(bank_account_number="9876543210", bank_account_holder="TRAN THI X")).status_code == 201
     rid = pending()[0]["id"]
     before = copy.deepcopy(DB.sellers)

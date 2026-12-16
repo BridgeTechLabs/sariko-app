@@ -17,7 +17,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from apis import onboarding as join
 from core.auth import verify_token
 from core.phone import to_e164_vn
-from core.seller_kyc import age, bank_holder_matches, id_error, mask, name_matches, squash, valid_bank_account, valid_tax_code
+from core.seller_kyc import age, id_error, mask, name_matches, squash, valid_bank_account, valid_tax_code
 from core.store_hours import VN_TZ
 from dao.dao_admin_config import DAOAdminConfig
 from dao.dao_seller_profile_completion import DAOSellerProfileCompletion
@@ -47,13 +47,6 @@ def _settings() -> dict:
     return DAOAdminConfig().get_positive_ints(SETTINGS_DEFAULTS)
 
 
-def holder_mismatch(seller: dict, app) -> bool:
-    """Q12: the bank account is in someone else's name (or the ID name lacks a word, e.g. the middle name)."""
-    app = app or {}
-    return bool(app.get("full_name") and seller.get("bank_account_holder")
-                and not bank_holder_matches(seller["bank_account_holder"], app["full_name"]))
-
-
 def missing_groups(seller: dict, app, id_documents: int, agreement_version: int) -> list:
     """The one place that decides what is missing (banner, Me dot and form all use it). The admin Overview's
     "Sellers missing info" card copies this rule (sariko-admin-panel backend/src/utils/seller_completion.py): keep
@@ -66,7 +59,7 @@ def missing_groups(seller: dict, app, id_documents: int, agreement_version: int)
         missing.append("id_document")
     if app.get("tax_resident") is None:
         missing.append("tax")
-    if not all(seller.get(f) for f in BANK_FIELDS) or holder_mismatch(seller, app):
+    if not all(seller.get(f) for f in BANK_FIELDS):   # QĐ-1b.49: a holder off the ID name is the admin's to see
         missing.append("bank")
     if not seller.get("phone"):
         missing.append("phone")
@@ -75,11 +68,6 @@ def missing_groups(seller: dict, app, id_documents: int, agreement_version: int)
     if str(app.get("agreement_version")) != str(agreement_version) or not app.get("personal_data_consent_at"):
         missing.append("agreement")
     return missing
-
-
-def bank_holder_only(seller: dict, app, missing: list) -> bool:
-    """QĐ-1b.6 (G1): a full bank whose holder is off, or whose owner's ID is still to fill in, opens the holder only."""
-    return all(seller.get(f) for f in BANK_FIELDS) and (holder_mismatch(seller, app) or "identity" in missing)
 
 
 def stored(seller: dict, app, field: str):
@@ -93,16 +81,6 @@ def needs_photo(changes: dict, app) -> bool:
 
 def groups_of(fields) -> list:
     return [g for g, names in REQUEST_GROUPS.items() if any(f in fields for f in names)]
-
-
-def check_holder(changes: dict, seller: dict, app) -> None:
-    """L116: the name and the holder must still match with the new values in (old + new)."""
-    if not ({"full_name", *BANK_FIELDS} & set(changes)):
-        return
-    name = changes.get("full_name") or (app or {}).get("full_name")
-    holder = changes.get("bank_account_holder") or seller.get("bank_account_holder")
-    if name and holder and not bank_holder_matches(holder, name):
-        raise _error(400, "bank_holder_mismatch", "The bank account must be in your own name", field="bank_account_holder")
 
 
 def check_change(changes: dict, seller: dict, app, settings) -> None:
@@ -120,7 +98,6 @@ def check_change(changes: dict, seller: dict, app, settings) -> None:
         bank={f: text[f] for f in BANK_FIELDS} if "bank" in groups else None,
     )
     check_kyc(body, app, seller, settings)
-    check_holder(changes, seller, app)
 
 
 def request_view(req, app):
@@ -217,12 +194,9 @@ def _state(dao, user, seller, app, id_documents, settings) -> dict:
         "complete": not missing,
         "missing": missing,
         "agreement_version_current": settings["seller_agreement_version"],
-        # The form then shows the full name next to the bank account, so a missing middle name can be fixed.
-        "name_mismatch": holder_mismatch(seller, app),
-        "bank_holder_only": bank_holder_only(seller, app, missing),
         # The pending request, or the last one if it was rejected (its reason shows until a new one is sent).
         "change_request": request_view(latest, app) if latest and latest["status"] in ("pending", "rejected") else None,
-        "limits": limits(settings),
+        "limits": {**limits(settings), "review_days": settings["onboarding_review_days"]},   # the review dialog
         "id_document_files": id_documents,
         # Owner-only. ID and account numbers come back masked; an empty field on save keeps them.
         "prefill": {
@@ -323,20 +297,11 @@ def save_profile_completion(body: Schema.RequestSellerProfileCompletion, request
     # Locked rows: a group that is already complete is not rewritten here; its changes go through a change request
     # (POST /change-request). Checked first, so a locked request tells nothing about its data.
     open_groups = missing_groups(seller, app, id_documents, version)
-    holder_only = bank_holder_only(seller, app, open_groups)
-    locked = [g for g in GROUPS if g != "id_document" and getattr(body, g, None) is not None and g not in open_groups
-              and not (g == "bank" and holder_only)]
+    locked = [g for g in GROUPS if g != "id_document" and getattr(body, g, None) is not None and g not in open_groups]
     if body.full_name is not None and "identity" not in open_groups and "identity" not in locked:
         locked.insert(0, "identity")   # a name change goes through a change request (QĐ-1b.2)
     if locked:
         raise _error(409, "group_locked", "This section is already complete", groups=locked)
-    if body.bank and holder_only:
-        # QĐ-1b.6: only the holder; the account number and bank change through a request once the names match.
-        number = _new_value(body.bank.bank_account_number).replace(" ", "")
-        if squash(body.bank.bank_name).casefold() != squash(seller["bank_name"]).casefold():
-            raise _error(409, "bank_holder_only", "Only the account holder can be changed now", field="bank_name")
-        if number and number != seller["bank_account_number"]:
-            raise _error(409, "bank_holder_only", "Only the account holder can be changed now", field="bank_account_number")
 
     # The form sends every missing group at once (id_document is a separate upload), so an
     # application row is never created half-filled.
@@ -349,8 +314,6 @@ def save_profile_completion(body: Schema.RequestSellerProfileCompletion, request
 
     # 1. Check everything before writing anything.
     app_data, seller_data = check_kyc(body, app, seller, settings)
-    if body.bank and holder_only:
-        seller_data["bank_name"] = seller["bank_name"]   # as stored, not as typed (no history row for a case change)
     if body.phone is not None:
         try:
             seller_data["phone"] = to_e164_vn(body.phone)
@@ -377,9 +340,6 @@ def save_profile_completion(body: Schema.RequestSellerProfileCompletion, request
         app_data.update(agreement_version=str(version), agreed_at=now, personal_data_consent_at=now,
                         signature_name=squash(a.signature_name),
                         ip=join._client_ip(request), user_agent=(request.headers.get("user-agent") or "")[:500])
-    holder = seller_data.get("bank_account_holder") or seller.get("bank_account_holder")
-    if (body.bank or "full_name" in app_data) and name and holder and not bank_holder_matches(holder, name):
-        raise _error(400, "bank_holder_mismatch", "The bank account must be in your own name")
 
     # 2. Write: the application row first (it has the constraints), then seller_profiles.
     final = {**seller, **seller_data}
@@ -502,7 +462,6 @@ def send_change_request(body: Schema.RequestKycChangeRequest, background: Backgr
             changes[f] = value
     if not changes:
         raise _error(400, "nothing_to_save", "Nothing to save")
-    check_holder(changes, seller, app)
     photo = needs_photo(changes, app)
     if photo and not body.file_base64:
         raise _error(400, "id_document_required", "A new passport photo is needed", field="file_base64")

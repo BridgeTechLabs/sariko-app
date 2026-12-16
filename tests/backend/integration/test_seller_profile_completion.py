@@ -367,10 +367,15 @@ def test_tc14_cccd_close_to_expiry_is_fine():
 @pytest.mark.parametrize("bank,code", [
     ({"bank_account_number": "12345"}, "invalid_bank_account"),
     ({"bank_account_number": "1" * 21}, "invalid_bank_account"),
-    ({"bank_account_holder": "TRAN THI B"}, "bank_holder_mismatch"),
 ])
 def test_tc15_bank(bank, code):
     _refused(body(bank=bank), 400, code)
+
+
+def test_tc15_holder_off_is_saved():
+    # 20261215-seller-kyc-edit QĐ-1b.48 / 49: no name check on a save (only when joining); the admin compares the names
+    assert client().post(P, json=body(bank={"bank_account_holder": "TRAN THI B"})).status_code == 200
+    assert client().get(P).json()["missing"] == []
 
 
 @pytest.mark.parametrize("holder", ["NGUYEN VAN AN", "nguyễn văn an", "AN NGUYEN VAN"])
@@ -407,9 +412,12 @@ def test_tc18_a_late_check_writes_nothing():
     _refused(body(agreement={"signature_name": "Someone Else"}), 400, "signature_mismatch")
 
 
-def test_q12_holder_mismatch_counts_as_missing_bank():
+def test_q12_holder_mismatch_is_not_a_missing_bank():
+    # 20261215-seller-kyc-edit QĐ-1b.49 (was Q12): only an empty bank field is missing
     make_complete()
     DB.sellers[SELLER_A]["bank_account_holder"] = "TRAN THI B"
+    assert client().get(P).json()["missing"] == []
+    DB.sellers[SELLER_A]["bank_account_holder"] = None
     assert client().get(P).json()["missing"] == ["bank"]
 
 
@@ -494,8 +502,8 @@ def test_tc26_public_endpoints_carry_no_kyc():
 
 
 def test_tc27_masked_prefill_and_keep_on_empty():
-    make_complete(status="rejected")   # identity reopened, bank open through a holder one word short
-    DB.sellers[SELLER_A]["bank_account_holder"] = "NGUYEN AN"
+    make_complete(status="rejected")   # identity reopened, bank open through a missing holder
+    DB.sellers[SELLER_A]["bank_account_holder"] = None
     p = client().get(P).json()["prefill"]
     assert p["id_number_masked"] == "•••• 1234" and "079090001234" not in str(p)
     r = client().post(P, json={"identity": {**body()["identity"], "id_number": p["id_number_masked"]},
@@ -575,36 +583,30 @@ def _backfilled_without_middle_name():
     make_complete(full_name="An Nguyễn", status="approved", signature_name="An Nguyễn")
 
 
-def test_tc8_holder_missing_a_word_shows_the_name_box():
+def test_tc8_holder_missing_a_word_is_not_missing():
+    # 20261215-seller-kyc-edit QĐ-1b.49: no name box, no bank lock; the admin compares the names
     _backfilled_without_middle_name()
     r = client().get(P).json()
-    assert r["missing"] == ["bank"] and r["name_mismatch"] is True and r["prefill"]["full_name"] == "An Nguyễn"
-
-
-def test_tc8_no_name_box_when_the_holder_matches():
-    make_complete()
-    assert client().get(P).json()["name_mismatch"] is False
-    DB.sellers[SELLER_A]["bank_account_holder"] = None   # empty bank: the bank card, not a name problem
-    r = client().get(P).json()
-    assert r["missing"] == ["bank"] and r["name_mismatch"] is False
+    assert r["missing"] == [] and "name_mismatch" not in r and r["prefill"]["full_name"] == "An Nguyễn"
 
 
 def test_tc8_tc20_fixing_the_name_clears_bank_keeps_the_signature():
     # 20261215-seller-kyc-edit QĐ-1b.2 (1B-27): no direct name fix any more; the name goes through a change request
-    # (test_kyc_change_request TC-1b.11), the holder alone is still saved here (TC-1b.24).
+    # (test_kyc_change_request TC-1b.11), the holder too since QĐ-1b.49 (TC-1b.24).
     _backfilled_without_middle_name()
     bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "NGUYEN VAN AN"}
-    _locked({"bank": bank, "full_name": " Nguyễn  Văn An "}, ["identity"])
+    _locked({"bank": bank, "full_name": " Nguyễn  Văn An "}, ["identity", "bank"])
     assert DB.apps[f"app-{SELLER_A}"]["full_name"] == "An Nguyễn"
 
 
-def test_tc8_the_new_name_must_still_match_the_holder():
-    # QĐ-1b.2: the name fix is a change request now; the same two refusals there, nothing sent.
+def test_tc8_the_new_name_need_not_match_the_holder():
+    # QĐ-1b.2: the name fix is a change request now. QĐ-1b.48: not compared with the holder; a bad name is still refused.
     _backfilled_without_middle_name()
-    for name, status, code in (("Trần Thị B", 400, "bank_holder_mismatch"), ("Nguyễn Văn An2", 422, "invalid_full_name")):
-        r = client().post(P + "/change-request", json={"identity": {**body()["identity"], "full_name": name}})
-        assert r.status_code == status and r.json()["detail"]["code"] == code, r.text
+    r = client().post(P + "/change-request", json={"identity": {**body()["identity"], "full_name": "Nguyễn Văn An2"}})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "invalid_full_name", r.text
     assert DB.requests == []
+    r = client().post(P + "/change-request", json={"identity": {**body()["identity"], "full_name": "Trần Thị B"}})
+    assert r.status_code == 201, r.text
 
 
 def test_tc8_holder_still_mismatching_without_the_bank_card_is_refused():
@@ -620,21 +622,13 @@ def test_tc9_full_name_is_the_identity_name():
     assert "identity" in client().get(P).json()["missing"]
 
 
-def test_tc9_holder_always_checked_against_full_name():
-    make_complete()
-    DB.sellers[SELLER_A]["bank_account_holder"] = "NGUYEN AN"
-    assert client().get(P).json()["missing"] == ["bank"]
-    DB.sellers[SELLER_A]["bank_account_holder"] = "AN VAN NGUYEN"   # same words, other order
-    assert client().get(P).json()["missing"] == []
-
-
 def test_tc10_signature_and_holder_by_words_at_save():
     assert client().post(P, json=body(agreement={"signature_name": "An Văn Nguyễn"},
                                       bank={"bank_account_holder": "AN NGUYEN VAN"})).status_code == 200
 
 
 def test_tc10_missing_middle_name_refused_at_save():
-    _refused(body(bank={"bank_account_holder": "NGUYEN AN"}), 400, "bank_holder_mismatch")
+    # the holder without the middle name is saved and flagged since QĐ-1b.48 (test_tc15_holder_off_is_saved_and_flagged)
     _refused(body(agreement={"signature_name": "Nguyễn An"}), 400, "signature_mismatch")
 
 
@@ -699,13 +693,12 @@ def test_lr_tc15_the_missing_group_still_saves():
     assert r.status_code == 200 and DB.sellers[SELLER_A]["bank_account_number"] == "0123456789"
 
 
-def test_lr_tc16_name_fix_with_bank_still_works():
-    # QĐ-1b.6: name off -> the holder alone is saved here; with full_name -> 409 (the name goes through a request)
+def test_lr_tc16_name_off_both_go_through_a_request():
+    # QĐ-1b.49: name off -> nothing opens here; the name and the holder change through a request
     _backfilled_without_middle_name()
     bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "AN NGUYEN"}
-    _locked({"bank": bank, "full_name": "Nguyễn Văn An"}, ["identity"])
-    assert client().post(P, json={"bank": bank}).status_code == 200
-    assert DB.sellers[SELLER_A]["bank_account_holder"] == "AN NGUYEN"
+    _locked({"bank": bank, "full_name": "Nguyễn Văn An"}, ["identity", "bank"])
+    _locked({"bank": bank}, ["bank"])
 
 
 def test_lr_tc17_full_name_alone_is_locked_when_nothing_is_off():
@@ -740,25 +733,21 @@ def test_lr_tc23_rejected_application_reopens_identity_only():
         _locked({"identity": body()["identity"], "tax": body()["tax"]}, ["tax"])
 
 
-def test_lr_tc24_name_mismatch_opens_bank_only():
+def test_lr_tc24_name_mismatch_locks_the_bank_like_any_complete_group():
+    # QĐ-1b.49 (was QĐ-1b.6 G1 holder only): every bank change is a request
     _backfilled_without_middle_name()
     bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "AN NGUYEN"}
-    _locked({"bank": bank, "identity": body()["identity"]}, ["identity"])
-    # QĐ-1b.6 (G1): the account number cannot change while the names are off
-    r = client().post(P, json={"bank": {**bank, "bank_account_number": "9999999999"}})
-    assert r.status_code == 409 and r.json()["detail"] == {**r.json()["detail"], "code": "bank_holder_only",
-                                                            "field": "bank_account_number"}
-    assert client().post(P, json={"bank": bank}).status_code == 200
+    _locked({"bank": bank, "identity": body()["identity"]}, ["identity", "bank"])
+    _locked({"bank": {**bank, "bank_account_number": "9999999999"}}, ["bank"])
 
 
 def test_lr_tc25_seller_without_an_application_but_with_a_bank():
     DB.sellers[SELLER_A].update(phone="+84901234567", lat=10.77, lon=106.70, bank_name="VCB",
                                 bank_account_number="0123456789", bank_account_holder="TRAN THI B")
-    # T236 / QĐ-1b.6 b: no application yet -> the bank opens for the holder only; same account, holder of the new name
-    _refused(body(phone=None, pickup_address=None, bank=None), 400, "bank_holder_mismatch")
-    r = client().post(P, json=body(phone=None, pickup_address=None))
+    # T236 / QĐ-1b.49: no application yet -> the ID is filled in; the complete bank stays as it is (a request changes it)
+    r = client().post(P, json=body(phone=None, pickup_address=None, bank=None))
     assert r.status_code == 200, r.text
-    assert DB.sellers[SELLER_A]["bank_account_holder"] == "NGUYEN VAN AN"
+    assert DB.sellers[SELLER_A]["bank_account_holder"] == "TRAN THI B"
 
 
 def test_lr_tc27_the_same_body_twice_keeps_the_first_save():
