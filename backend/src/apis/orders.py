@@ -97,6 +97,9 @@ def option_problem(cart_item: dict):
     choose again (400). The row's option_ids are already de-duplicated (add_cart_item)."""
     food = cart_item["food_items"]
     dish = food.get("name")
+    # A row added before the dish got its price options would be charged food_items.price (T241)
+    if food.get("food_item_variants") and not cart_item.get("variant_id"):
+        return {"code": "variant_required", "message": f"Choose a price option for {dish} again.", "name": dish}
     if options_sold_out(food):
         return {"code": "options_sold_out", "message": f"Sold out: {dish}", "name": dish}
     chosen = chosen_options(cart_item)
