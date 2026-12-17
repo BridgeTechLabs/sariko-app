@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seller Briefing — SariKo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #13224b;
+    --navy-2: #1c2f5e;
+    --navy-line: #2f4478;
+    --gold: #c9a24a;
+    --gold-lt: #e4c77c;
+    --cream: #f3eee4;
+    --card: #fffdf8;
+    --line: #e6dccb;
+    --ink: #1a2238;
+    --muted: #6b7184;
+    --red: #c2272d;
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--cream); color: var(--ink); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+
+  /* Hero */
+  .hero { background: radial-gradient(circle at 92% 0%, rgba(201,162,74,0.28), transparent 42%), var(--navy); color: #fff; padding: 36px 0 40px; }
+  .hero .wrap { display: grid; grid-template-columns: 1fr 360px; gap: 32px; align-items: end; }
+  .logo { width: 64px; display: block; margin-bottom: 12px; }
+  .pill { display: inline-block; border: 1.5px solid var(--gold); color: var(--gold-lt); border-radius: 999px; padding: 6px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; }
+  .hero-side { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+  .hero-side .pill { align-self: flex-end; margin-bottom: 6px; }
+  h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(36px, 5.2vw, 64px); line-height: 1.05; letter-spacing: -0.01em; }
+  h1 em { font-style: normal; color: var(--gold); }
+  .hero-sub { margin-top: 12px; max-width: 640px; color: rgba(255,255,255,0.82); font-size: 17px; }
+  .stat { display: flex; align-items: center; gap: 14px; border: 1px solid var(--navy-line); background: rgba(28,47,94,0.7); border-radius: 12px; padding: 8px 16px; }
+  .stat b { font-family: var(--serif); font-weight: 500; color: var(--gold-lt); font-size: 28px; min-width: 92px; }
+  .stat span { font-size: 14px; color: rgba(255,255,255,0.85); }
+
+  /* Sections */
+  main { padding: 28px 0 40px; }
+  .sec { margin-top: 28px; }
+  .sec-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .num { width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: var(--gold-lt); display: grid; place-items: center; font-family: var(--serif); font-size: 20px; flex: none; }
+  h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(26px, 3.2vw, 38px); color: var(--navy); line-height: 1.1; }
+  .sec-sub { color: var(--muted); font-size: 15px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+
+  /* Founding offer */
+  .offer { position: relative; overflow: hidden; background: linear-gradient(120deg, #c9a24a, #b98f3a 60%, #c9a24a); border-radius: 18px; padding: 20px; display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 14px; }
+  .offer-intro { padding: 8px 8px 8px 6px; color: var(--navy); }
+  .offer-intro h3 { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.1; }
+  .offer-intro p { margin-top: 10px; font-size: 15px; }
+  .offer .card { padding: 18px; }
+  .offer .card h4 { font-family: var(--serif); font-weight: 600; font-size: 23px; color: var(--navy); line-height: 1.15; margin: 6px 0 6px; }
+  .offer .card p { font-size: 14px; color: var(--muted); }
+  .ico { font-size: 22px; }
+  .ribbon { position: absolute; top: 22px; right: -44px; transform: rotate(40deg); background: var(--red); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; padding: 6px 52px; }
+
+  /* Plans */
+  .plans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .plan { position: relative; text-align: center; padding: 18px 16px 16px; }
+  .plan.pop { border: 2px solid var(--gold); }
+  .plan .tag { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; padding: 3px 12px; border-radius: 6px; white-space: nowrap; }
+  .plan h3 { font-family: var(--serif); font-weight: 600; font-size: 28px; color: var(--navy); }
+  .plan .who { font-size: 13px; color: var(--muted); }
+  .plan .price { font-family: var(--serif); font-weight: 500; font-size: 26px; margin-top: 8px; }
+  .plan .per { font-size: 12px; color: var(--muted); }
+  .comm { margin: 12px 0 10px; background: #f1ebe0; border-radius: 10px; padding: 8px; }
+  .comm b { color: var(--red); font-size: 30px; font-weight: 800; }
+  .comm span { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--muted); margin-left: 4px; }
+  .plan .items { font-weight: 600; font-size: 15px; }
+  .note { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .note b { color: var(--ink); }
+
+  /* App features */
+  .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .feat { display: flex; gap: 14px; padding: 16px; }
+  .feat .sq { width: 42px; height: 42px; border-radius: 10px; background: var(--navy); display: grid; place-items: center; font-size: 20px; flex: none; }
+  .feat h4 { font-size: 16px; color: var(--navy); }
+  .feat p { font-size: 14px; color: var(--muted); }
+  .band { margin-top: 14px; background: var(--navy); color: rgba(255,255,255,0.88); border-radius: 14px; padding: 16px 24px; display: flex; align-items: center; gap: 24px; }
+  .band .big { font-family: var(--serif); font-size: 40px; color: var(--gold-lt); white-space: nowrap; }
+  .band .big s { color: #8f9ab8; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+
+  /* Tax */
+  .lead { background: var(--card); border-left: 4px solid var(--gold); border-radius: 0 12px 12px 0; padding: 14px 20px; font-size: 15px; }
+  .tax-grid { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 14px; align-items: start; }
+  .rate { background: var(--navy); color: #fff; border-radius: 16px; padding: 18px; }
+  .rate.nr { background: var(--navy-2); }
+  .rate .lab { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: var(--gold-lt); }
+  .rate .row { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--navy-line); padding: 9px 0; gap: 8px; }
+  .rate .row:last-of-type { border-bottom: none; }
+  .rate .row b { font-family: var(--serif); font-weight: 500; font-size: 30px; color: var(--gold-lt); }
+  .rate .row span { font-size: 13px; color: rgba(255,255,255,0.8); }
+  .rate .row small { display: block; font-size: 11px; color: rgba(255,255,255,0.55); }
+  .rate .foot { margin-top: 8px; font-size: 13px; color: rgba(255,255,255,0.75); }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; grid-column: 1 / 3; }
+  .mini .card { display: flex; gap: 12px; padding: 14px; }
+  .mini h4 { font-size: 15px; color: var(--navy); }
+  .mini p { font-size: 13px; color: var(--muted); }
+  .side { grid-column: 3; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 14px; }
+  .example { border: 2px dashed var(--gold); background: var(--card); border-radius: 16px; padding: 18px 22px; }
+  .example h3 { font-family: var(--serif); font-weight: 600; font-size: 26px; color: var(--navy); }
+  .example .cap { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .example .line { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .example .line b { color: var(--red); }
+  .example .total { border-bottom: none; align-items: baseline; padding-top: 14px; font-weight: 700; }
+  .example .total b { font-family: var(--serif); font-weight: 600; color: var(--ink); font-size: 36px; }
+  .tip { background: var(--red); color: #fff; border-radius: 14px; padding: 14px 18px; display: flex; gap: 12px; font-size: 14px; }
+
+  /* Footer */
+  .cta { background: var(--navy); color: #fff; padding: 28px 0 18px; }
+  .cta .wrap > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .cta h2 { color: #fff; font-weight: 500; font-size: clamp(24px, 2.8vw, 34px); }
+  .cta h2 em { font-style: normal; color: var(--gold); }
+  .btn { background: var(--gold); color: var(--navy); font-weight: 700; font-size: 18px; text-decoration: none; padding: 12px 28px; border-radius: 999px; white-space: nowrap; }
+  .fine { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--navy-line); font-size: 11px; color: rgba(255,255,255,0.55); text-align: center; }
+
+  /* Tablet */
+  @media (max-width: 980px) {
+    .hero .wrap { grid-template-columns: 1fr; }
+    .hero-side .pill { align-self: flex-start; order: -1; }
+    .offer { grid-template-columns: 1fr 1fr; }
+    .offer-intro { grid-column: 1 / -1; }
+    .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 22px; }
+    .feats { grid-template-columns: repeat(2, 1fr); }
+    .tax-grid { grid-template-columns: 1fr 1fr; }
+    .mini { grid-column: 1 / -1; }
+    .side { grid-column: 1 / -1; grid-row: auto; }
+  }
+  /* Phone */
+  @media (max-width: 600px) {
+    .wrap { padding: 0 16px; }
+    .offer { grid-template-columns: 1fr; padding: 16px; }
+    .feats, .tax-grid, .mini { grid-template-columns: 1fr; }
+    .plans { gap: 12px; }
+    .plan h3 { font-size: 22px; }
+    .plan .price { font-size: 21px; }
+    .comm b { font-size: 24px; }
+    .comm span { display: block; margin-left: 0; }
+    .band { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .stat b { font-size: 24px; min-width: 80px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <img class="logo" src="/logo/sariko/sariko_logo_dark_bg_removebg.png" alt="SariKo">
+      <h1>Your store, <em>our whole community.</em></h1>
+      <p class="hero-sub">Everything you need to know before opening your store on SariKo: the offer, the plans, the app, and how tax works.</p>
+    </div>
+    <div class="hero-side">
+      <span class="pill">SELLER BRIEFING · HCMC</span>
+      <div class="stat"><b>~25,000</b><span>Filipinos living in HCMC</span></div>
+      <div class="stat"><b>0 ₫</b><span>gateway fees for you. We absorb them.</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="sec">
+    <div class="sec-head"><span class="num">1</span><h2>The Founding Seller Offer</h2><span class="sec-sub">Only for the first 50 sellers</span></div>
+    <div class="offer">
+      <span class="ribbon">50 SLOTS ONLY</span>
+      <div class="offer-intro">
+        <h3>Join early. Keep the benefits for good.</h3>
+        <p>Founding Sellers help us open SariKo. In return:</p>
+      </div>
+      <div class="card"><span class="ico">🎁</span><h4>4 months free</h4><p>No monthly fee for your first 4 months, then 750.000 ₫/month.</p></div>
+      <div class="card"><span class="ico">🔒</span><h4>17% commission</h4><p>Your service fee on every completed order.</p></div>
+      <div class="card"><span class="ico">⭐</span><h4>Store set up for you</h4><p>We create your store and menu from your application. You just start selling.</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head"><span class="num">2</span><h2>Choose your plan</h2><span class="sec-sub">Change plan anytime, from the next month</span></div>
+    <div class="plans">
+      <div class="card plan"><h3>Community</h3><div class="who">Weekend sellers</div><div class="price">Free</div><div class="per">no monthly fee</div><div class="comm"><b>19%</b><span>COMMISSION</span></div><div class="items">Up to 3 dishes · 1 category</div></div>
+      <div class="card plan pop"><span class="tag">MOST POPULAR</span><h3>Tindahan</h3><div class="who">Regular home kitchens</div><div class="price">750.000 ₫</div><div class="per">per month</div><div class="comm"><b>17%</b><span>COMMISSION</span></div><div class="items">Up to 30 dishes · 5 categories</div></div>
+      <div class="card plan"><h3>Negosyo</h3><div class="who">High volume sellers</div><div class="price">1.250.000 ₫</div><div class="per">per month</div><div class="comm"><b>15%</b><span>COMMISSION</span></div><div class="items">Up to 90 dishes · 10 categories</div></div>
+      <div class="card plan"><h3>Enterprise</h3><div class="who">By invitation</div><div class="price">2.300.000 ₫</div><div class="per">per month</div><div class="comm"><b>13%</b><span>COMMISSION</span></div><div class="items">Unlimited dishes</div></div>
+    </div>
+    <p class="note"><b>Commission</b> is charged only on the food amount of completed orders (never on delivery, cancelled or refunded orders). Fees exclude 10% VAT. Full details: <a href="/docs/sariko_fees.html">fee schedule</a>.</p>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head"><span class="num">3</span><h2>What the app does for you</h2><span class="sec-sub">Works on any phone. No app store download needed.</span></div>
+    <div class="feats">
+      <div class="card feat"><span class="sq">🏪</span><div><h4>Your own storefront</h4><p>Photos, prices, opening hours and your story, with one link to share.</p></div></div>
+      <div class="card feat"><span class="sq">📥</span><div><h4>Orders in one place</h4><p>No more scrolling through Messenger, WhatsApp and Viber.</p></div></div>
+      <div class="card feat"><span class="sq">💳</span><div><h4>Secure VNPAY checkout</h4><p>Buyers pay by card, QR or bank. No chasing transfers.</p></div></div>
+      <div class="card feat"><span class="sq">🛵</span><div><h4>Same day Lalamove delivery</h4><p>Tap Ready and a driver is booked for you, across the city.</p></div></div>
+      <div class="card feat"><span class="sq">💰</span><div><h4>Paid every week</h4><p>Every Tuesday for the orders completed the week before, straight to your bank account, with a statement of every order.</p></div></div>
+      <div class="card feat"><span class="sq">🧾</span><div><h4>Tax handled for you</h4><p>We withhold, file and pay your sales tax monthly.</p></div></div>
+    </div>
+    <div class="band"><span class="big"><s>60 min</s> → 5 min</span><span>A typical Facebook order takes about an hour of chatting, confirming and collecting payment. On SariKo, the same order takes about five minutes.</span></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head"><span class="num">4</span><h2>How tax works</h2><span class="sec-sub">Required by Vietnamese law for every online marketplace with payments</span></div>
+    <p class="lead">Under <b>Decree 252/2026/NĐ-CP</b> and <b>Decree 68/2026/NĐ-CP</b>, any platform that takes orders and payments must <b>withhold tax on every successful sale</b> and pay it to the tax office for the seller. This applies to every marketplace in Vietnam, not just SariKo. The good news: <b>you never have to file this yourself.</b></p>
+    <div class="tax-grid">
+      <div class="rate">
+        <div class="lab">TAX RESIDENT</div>
+        <div class="row"><span>Goods<small>VAT 1% + income tax 0.5%</small></span><b>1.5%</b></div>
+        <div class="row"><span>Services attached to goods<small>VAT 3% + income tax 1.5%</small></span><b>4.5%</b></div>
+        <div class="row"><span>Services<small>VAT 5% + income tax 2%</small></span><b>7%</b></div>
+        <p class="foot">Usually: in Vietnam 183+ days a year, or you hold a residence card.</p>
+      </div>
+      <div class="rate nr">
+        <div class="lab">NON RESIDENT</div>
+        <div class="row"><span>Goods<small>VAT 1% + income tax 1%</small></span><b>2%</b></div>
+        <div class="row"><span>Services attached to goods<small>VAT 3% + income tax 2%</small></span><b>5%</b></div>
+        <div class="row"><span>Services<small>VAT 5% + income tax 5%</small></span><b>10%</b></div>
+        <p class="foot">Usually: in Vietnam for less than 183 days in the year. Your group is confirmed at onboarding.</p>
+      </div>
+      <div class="side">
+        <div class="example">
+          <h3>Example: a 1.000.000 ₫ order</h3>
+          <p class="cap">Founding Seller (17%), tax resident, goods group. Illustrative only.</p>
+          <div class="line"><span>Buyer pays for your food</span><span>1.000.000 ₫</span></div>
+          <div class="line"><span>SariKo commission (17%)</span><b>(170.000 ₫)</b></div>
+          <div class="line"><span>VAT on commission (10%)</span><b>(17.000 ₫)</b></div>
+          <div class="line"><span>Tax withheld for you (1.5%)</span><b>(15.000 ₫)</b></div>
+          <div class="line"><span>Payment gateway fees</span><b>0 ₫</b></div>
+          <div class="line total"><span>You receive</span><b>798.000 ₫</b></div>
+        </div>
+        <div class="tip"><span>💡</span><span><b>Pricing tip:</b> most sellers list about 15% above their Facebook price. Buyers pay a little more for secure checkout and delivery, and it covers your commission and tax.</span></div>
+      </div>
+      <div class="mini">
+        <div class="card"><span class="ico">🪪</span><div><h4>Bring your ID to sign up</h4><p>Tax code or CCCD. Foreigners: passport, no Vietnamese tax code needed.</p></div></div>
+        <div class="card"><span class="ico">⏱️</span><div><h4>Only on paid orders</h4><p>Tax is taken when a payment succeeds, never on pending orders.</p></div></div>
+        <div class="card"><span class="ico">↩️</span><div><h4>Refunds reverse the tax</h4><p>Cancelled or refunded orders get the tax credited back.</p></div></div>
+        <div class="card"><span class="ico">📄</span><div><h4>Yearly certificate</h4><p>Under the tax-free threshold? Overpaid tax can be refunded by the tax office.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="cta">
+  <div class="wrap">
+    <div>
+      <h2>Ready to open your store? <em>Claim a Founding Seller slot.</em></h2>
+      <a class="btn" href="mailto:support@sariko.store">support@sariko.store</a>
+    </div>
+    <p class="fine">SariKo is operated by Zen Tech Asia Co., Ltd. (MST 0316852554) · 6th Floor, Rosana Building, 60 Nguyen Dinh Chieu, Tan Dinh Ward, Ho Chi Minh City · Tax rates per Decree 252/2026/NĐ-CP and Decree 68/2026/NĐ-CP; your exact rate is confirmed at onboarding. · <a href="/docs/sariko_fees.html">Fee schedule</a> · <a href="/docs/sariko_shipping_policy.html">Shipping &amp; Delivery</a> · <a href="/docs/sariko_payment_methods.html">Payment Methods</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
