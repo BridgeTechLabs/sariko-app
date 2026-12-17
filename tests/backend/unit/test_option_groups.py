@@ -126,6 +126,29 @@ def test_problem_names_the_option_and_the_group():
     assert orders.option_problem(line([EGG]))["message"] == "Choose an option in Drinks for Combo A"
 
 
+# ── a row without a price option on a dish that has them (T241 TC-1..3) ──────
+
+LEVELS = [{"id": "level-s"}, {"id": "level-l"}]
+
+
+def test_t241_tc1_variant_required_when_the_dish_got_levels_after_the_row():
+    item = line([COCA], food=combo() | {"food_item_variants": LEVELS}) | {"variant_id": None}
+    assert orders.option_problem(item) == {"code": "variant_required", "message": "Choose a price option for Combo A again.",
+                                           "name": "Combo A"}
+
+
+def test_t241_variant_required_comes_before_the_option_checks():
+    item = line([], food=combo(drinks_on=False) | {"food_item_variants": LEVELS}) | {"variant_id": None}
+    assert orders.option_problem(item)["code"] == "variant_required"
+
+
+@pytest.mark.parametrize("levels,variant_id", [(LEVELS, "level-s"),   # TC-2: the row has its level
+                                               ([], None), (None, None)])   # TC-3: the dish has no levels
+def test_t241_tc2_tc3_no_variant_required(levels, variant_id):
+    item = line([COCA], food=combo() | {"food_item_variants": levels}) | {"variant_id": variant_id}
+    assert orders.option_problem(item) is None
+
+
 # ── /cart (TC3-6..13, TC3-17, TC3-30, TC3-39, TC3-42, TC3-53, TC3-57) ──────────
 
 @pytest.fixture
@@ -295,6 +318,14 @@ def test_tc3_53_dish_of_another_store_in_the_cart(place):
     place.rows = [line([COCA], 1, food=combo() | {"seller_id": OTHER})]
     e = place.call()
     assert e.status_code == 400 and place.created == []
+
+
+def test_t241_tc4_order_refuses_a_row_without_its_level(place):
+    place.rows = [line([COCA], 1),
+                  line([COCA], 1, food=combo() | {"food_item_variants": [{"id": "level-s"}]}, id_=LINE2) | {"variant_id": None}]
+    e = place.call()
+    assert (e.status_code, e.detail["code"], e.detail["cart_item_id"]) == (400, "variant_required", LINE2)
+    assert place.created == [] and place.items is None
 
 
 # ── seller routes (TC3-20, TC3-44..46, TC3-54, TC3-55, TC3-66, TC3-67, TC3-69) ──
