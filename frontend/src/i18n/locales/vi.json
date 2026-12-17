@@ -87,6 +87,7 @@
         "dish_photo_missing": "Còn món chưa có ảnh.",
         "options_sold_out": "Hết món: {name}",
         "option_unknown": "Một số lựa chọn của {name} không còn nữa. Vui lòng chọn lại.",
+        "variant_required": "Vui lòng chọn lại mức giá cho {name}.",
         "option_unavailable": "{option} hiện không còn. Vui lòng chọn lại.",
         "option_required": "Chọn một mục trong {group} cho {name}",
         "option_max": "Chọn tối đa {max} mục trong {group} cho {name}",

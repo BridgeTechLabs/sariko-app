@@ -87,6 +87,7 @@
         "dish_photo_missing": "Some dishes have no photo.",
         "options_sold_out": "Sold out: {name}",
         "option_unknown": "Some choices for {name} are no longer offered. Please choose again.",
+        "variant_required": "Choose a price option for {name} again.",
         "option_unavailable": "{option} is no longer available. Please choose again.",
         "option_required": "Choose an option in {group} for {name}",
         "option_max": "Choose at most {max} in {group} for {name}",
