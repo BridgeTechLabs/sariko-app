@@ -72,6 +72,9 @@ class FakeDAO:
     def count_id_documents(self, application_id):
         return len(self.list_id_documents(application_id))
 
+    def latest_change_request(self, seller_id, status=None):
+        return None
+
     def _check(self, row):
         for col in NOT_NULL + (JOIN_ONLY if row["source"] == "join" else ()):
             assert row.get(col) is not None, f"not null column {col}"   # mirrors the table + its CHECK

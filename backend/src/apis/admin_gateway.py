@@ -7,7 +7,7 @@ import os
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 
 from apis import onboarding as join, sellers, seller_profile_completion as spc
 from core.seller_kyc import bank_holder_matches, squash
@@ -139,6 +139,8 @@ def _kyc(dao, seller: dict, settings: dict) -> dict:
         "id_documents": [{"id": f["id"], "content_type": f["content_type"], "url": _photo_url(f["storage_path"])}
                          for f in files],
         "limits": spc.limits(settings),
+        # The KYC card says a change waits for review (a save here makes that request stale).
+        "pending_change_request_id": (dao.latest_change_request(seller["id"], "pending") or {}).get("id"),
     }
 
 
@@ -228,3 +230,98 @@ def delete_kyc_file(seller_id: UUID, file_id: UUID):
     dao.delete_file(photo["id"])
     logger.warning(f"admin edit seller={seller_id} kyc photo={file_id} deleted")
     return _kyc(dao, seller, spc._settings())
+
+
+# ── Seller change requests (docs/dev/20261215-seller-kyc-edit QĐ-1b.11): the admin queue, the full values, approve /
+# reject. Approve writes through admin_apply_kyc_change_request (one transaction); photos are removed after it.
+
+def _request_row(req: dict, store_name: str, app) -> dict:
+    return {"id": req["id"], "seller_id": req["seller_id"], "store_name": store_name,
+            "groups": spc.groups_of(req["changes"]), "fields": list(req["changes"]),
+            "photo_count": len(req["files"]), "photo_required": spc.needs_photo(req["changes"], app),
+            "status": req["status"], "created_at": req["created_at"], "decided_at": req["decided_at"]}
+
+
+def _change_request(dao, request_id: UUID) -> dict:
+    req = spc._db("read", dao.read_change_request, str(request_id))
+    if not req:
+        raise HTTPException(status_code=404, detail="Change request not found")
+    return req
+
+
+@router.get("/kyc-change-requests")
+def list_kyc_change_requests(status: str = "pending"):
+    dao = DAOSellerProfileCompletion()
+    rows = spc._db("list", dao.list_change_requests, None if status == "all" else "pending")
+    # ponytail: one application read per row (the photo rule needs its ID type); at most 100, a few a month
+    return {"success": True, "requests": [
+        _request_row(r, (r.get("seller_profiles") or {}).get("store_name") or "", dao.read_application(r["seller_id"]))
+        for r in rows]}
+
+
+@router.get("/kyc-change-requests/{request_id}")
+def read_kyc_change_request(request_id: UUID):
+    dao = DAOSellerProfileCompletion()
+    req = _change_request(dao, request_id)
+    seller = _seller(dao, req["seller_id"])
+    app = dao.read_application(seller["id"])
+    keys = set(req["changes"]) | set(req["old_values"])
+    name, holder = (req["changes"].get(f, spc.stored(seller, app, f)) for f in ("full_name", "bank_account_holder"))
+    return {
+        "success": True,
+        "request": _request_row(req, seller.get("store_name") or "", app),
+        "current": {f: spc.stored(seller, app, f) for f in keys},   # full numbers: operators compare them
+        "old_values": req["old_values"],
+        "changes": req["changes"],
+        "photos": [{"content_type": f["content_type"], "url": _photo_url(f["storage_path"])} for f in req["files"]],
+        "payouts_pending": dao.count_payouts(seller["id"], "pending"),
+        "payout_processing": dao.count_payouts(seller["id"], "processing") > 0,
+        "stale": any(spc.stored(seller, app, f) != v for f, v in req["old_values"].items()),
+        "holder_mismatch": bool(name and holder) and not bank_holder_matches(holder, name),   # QĐ-1b.50: a warning, no block
+        "identity_status": (app or {}).get("status"),
+        "identity_application_id": (app or {}).get("id"),
+        "reason": req["reason"],
+        "decided_by": req["decided_by"],
+    }
+
+
+@router.post("/kyc-change-requests/{request_id}/approve")
+def approve_kyc_change_request(request_id: UUID, body: Schema.RequestKycChangeDecision, background: BackgroundTasks):
+    dao = DAOSellerProfileCompletion()
+    req = _change_request(dao, request_id)
+    if req["status"] != "pending":
+        raise spc._error(409, "not_pending", "The request was already handled")
+    seller = _seller(dao, req["seller_id"])
+    app = dao.read_application(seller["id"])
+    changes = req["changes"]
+    spc.check_change(changes, seller, app, spc._settings())
+    # BM-1b1: a bank change waits until an admin has approved the ID it is checked against (no application: same).
+    if set(spc.BANK_FIELDS) & set(changes) and (app or {}).get("status") != "approved":
+        raise spc._error(409, "identity_not_approved", "Approve the seller's ID details first")
+    result = spc._db("approve", dao.apply_change_request, str(request_id), body.decided_by)
+    if result["result"] != "ok":
+        logger.warning(f"admin kyc change request={request_id} {result['result']} fields={sorted(changes)}")
+        if result["result"] == "not_found":
+            raise HTTPException(status_code=404, detail="Change request not found")
+        raise spc._error(409, result["result"], "The change request cannot be approved now")
+    spc.remove_photos(result["removed_paths"], str(request_id))
+    spc.remove_request_photos(seller["id"], str(request_id), keep={f["storage_path"] for f in req["files"]})
+    logger.warning(f"admin kyc change request={request_id} approved fields={sorted(changes)}")
+    push_service.notify_seller_kyc_change(seller["user_id"], approved=True)
+    spc.send_bank_email(background, dao, seller, changes, approved=True)
+    return {"success": True, "changed": sorted(changes)}
+
+
+@router.post("/kyc-change-requests/{request_id}/reject")
+def reject_kyc_change_request(request_id: UUID, body: Schema.RequestKycChangeReject):
+    dao = DAOSellerProfileCompletion()
+    rows = spc._db("reject", dao.reject_change_request, str(request_id), body.decided_by, body.reason)
+    if not rows:
+        _change_request(dao, request_id)   # 404 when there is none
+        raise spc._error(409, "not_pending", "The request was already handled")
+    req = rows[0]
+    spc.remove_request_photos(req["seller_id"], str(request_id))
+    logger.warning(f"admin kyc change request={request_id} rejected fields={sorted(req['changes'])}")
+    seller = dao.read_seller(req["seller_id"], "id")
+    push_service.notify_seller_kyc_change((seller or {}).get("user_id"), approved=False)
+    return {"success": True}

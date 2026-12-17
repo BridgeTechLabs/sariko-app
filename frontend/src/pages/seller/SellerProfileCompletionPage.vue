@@ -11,7 +11,8 @@ export default {
 <template>
     <LayoutBaseSettings :title="$t('seller_profile.page_title')" back-to="/seller/me/profile">
         <template #Content>
-            <ProfileCompletionForm />
+            <!-- keyed: "Edit full name" reopens the form on another section -->
+            <ProfileCompletionForm :key="$route.fullPath" />
         </template>
     </LayoutBaseSettings>
 </template>
