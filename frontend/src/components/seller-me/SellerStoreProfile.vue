@@ -487,14 +487,14 @@ export default {
     gap: 6px;
     font-size: 13px;
     font-weight: 600;
-    color: var(--color-error);
+    color: #f87171;   /* same as .sub--error: #ef4444 is 4.45:1 on the dark card (BUGS #52) */
 }
 
 .missing i {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--color-error);
+    background: currentColor;   /* same red as the "Missing" text */
 }
 
 .thumb {
@@ -572,7 +572,7 @@ export default {
 }
 
 .sub--error {
-    color: var(--color-error);
+    color: #f87171;   /* --color-error (#ef4444) is 4.45:1 on the dark card, under 4.5 (BUGS #52) */
 }
 
 .sub-icon {
