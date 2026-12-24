@@ -1231,6 +1231,7 @@
         "section_tax": "Tax",
         "label_tax_code": "Tax code (MST)",
         "hint_optional": "Optional",
+        "hint_tax_code": "10 digits, or 13 for a branch (0123456789-001)",
         "label_tax_resident": "Do you stay in Vietnam 183 days or more a year?",
         "hint_tax_resident": "This sets the tax rate SariKo withholds.",
         "resident_yes": "Yes",

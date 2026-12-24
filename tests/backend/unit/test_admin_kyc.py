@@ -399,11 +399,12 @@ def test_tc40_tax_code_format(value, ok):
     assert valid_tax_code(value) is ok
 
 
-def test_tc41_admin_tax_code_format_checked_but_optional():
+def test_tc41_admin_tax_code_required_and_format_checked():
     with_app()
     r = api.put(P, json={"tax": {"tax_resident": True, "tax_code": "123"}})
     assert r.status_code == 400 and code(r) == "invalid_tax_code" and DB.writes == []
-    assert api.put(P, json={"tax": {"tax_resident": True, "tax_code": ""}}).status_code == 200
+    r = api.put(P, json={"tax": {"tax_resident": True, "tax_code": ""}})
+    assert r.status_code == 400 and code(r) == "missing_field" and DB.writes == []
 
 
 def test_join_row_keeps_its_values_when_seller_lacks_them():

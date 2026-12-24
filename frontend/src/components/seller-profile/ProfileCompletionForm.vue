@@ -338,7 +338,7 @@ export default {
                 <div class="field-label">{{ $t('join_page.label_tax_resident') }}</div>
                 <q-option-group v-model="form.tax_resident" :options="residentOptions" type="radio" inline dark color="amber" />
                 <div v-if="err('tax_resident')" class="field-error">{{ err('tax_resident') }}</div>
-                <q-input v-model="form.tax_code" dark outlined dense hide-bottom-space color="amber" :label="$t('join_page.label_tax_code')" :hint="$t('join_page.hint_optional')" :error="!!err('tax_code')" :error-message="err('tax_code')" maxlength="300" />
+                <q-input v-model="form.tax_code" dark outlined dense hide-bottom-space color="amber" :label="$t('join_page.label_tax_code')" :hint="$t('join_page.hint_tax_code')" :error="!!err('tax_code')" :error-message="err('tax_code')" maxlength="14" />
                 </div>
             </div>
 

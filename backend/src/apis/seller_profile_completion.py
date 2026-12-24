@@ -272,7 +272,9 @@ def check_kyc(body, app, seller, settings) -> tuple:
     if body.tax:
         if body.tax.tax_resident is None:
             raise _error(400, "missing_field", "Required field is empty", field="tax_resident")
-        if squash(body.tax.tax_code or "") and not valid_tax_code(body.tax.tax_code):   # optional until invoicing (develop) needs it
+        if not squash(body.tax.tax_code or ""):
+            raise _error(400, "missing_field", "Required field is empty", field="tax_code")
+        if not valid_tax_code(body.tax.tax_code):
             raise _error(400, "invalid_tax_code", "Tax code must be 10 or 13 digits")
         app_data.update(tax_resident=body.tax.tax_resident, tax_code=squash(body.tax.tax_code or "") or None)
         seller_data["tax_resident"] = body.tax.tax_resident  # the withholding rate reads it here

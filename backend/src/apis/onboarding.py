@@ -292,7 +292,9 @@ def create_application(body: Schema.RequestCreateOnboardingApplication, request:
             raise _error(400, "missing_field", "Required field is empty", field=field)
     if body.tax_resident is None:
         raise _error(400, "missing_field", "Required field is empty", field="tax_resident")
-    if _squash(body.tax_code or "") and not valid_tax_code(body.tax_code):   # optional until invoicing (develop) needs it
+    if not _squash(body.tax_code or ""):
+        raise _error(400, "missing_field", "Required field is empty", field="tax_code")
+    if not valid_tax_code(body.tax_code):
         raise _error(400, "invalid_tax_code", "Tax code must be 10 or 13 digits")
     code = id_error(body.id_type, body.id_number, body.id_expiry_date, date.today(),
                     settings["onboarding_min_id_validity_months"])
