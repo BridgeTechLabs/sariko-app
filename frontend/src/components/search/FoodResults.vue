@@ -37,7 +37,7 @@ export default {
                     <span class="category">{{ f.category }}</span>
                 </div>
                 <div class="meta-row">
-                    <span class="store-name">{{ f.seller.store_name }}</span>
+                    <span class="store-name wrap-anywhere">{{ f.seller.store_name }}</span>
                 </div>
             </div>
         </div>
@@ -136,6 +136,11 @@ export default {
     font-size: 12px;
     color: rgba(255, 255, 255, 0.6);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.store-name {
     overflow: hidden;
     text-overflow: ellipsis;
 }

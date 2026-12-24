@@ -7,6 +7,9 @@ Dùng qua namespace `Schema` để chỗ gọi không phải liệt kê từng i
     def create_order(request: Schema.RequestCreateOrder): ...
 """
 from schemas.request_upload_image import RequestUploadImage
+from schemas.request_studio_whoami import RequestStudioWhoami
+from schemas.request_paskulitan import RequestPaskulitanSignup, RequestPaskulitanRegister
+from schemas.request_activate_vouchers import RequestActivateVouchers
 
 # Cart API
 from schemas.request_read_cart_items import RequestReadCartItems
@@ -20,6 +23,7 @@ from schemas.request_set_pinned import RequestSetPinned
 # User Profile API
 from schemas.request_update_profile import RequestUpdateProfile
 from schemas.request_create_push_subscription import RequestCreatePushSubscription
+from schemas.request_set_promo_push import RequestSetPromoPush
 
 # User Addresses API
 from schemas.request_create_user_address import RequestCreateUserAddress
@@ -36,7 +40,8 @@ from schemas.request_create_review import RequestCreateReview
 from schemas.request_update_order_status import RequestUpdateOrderStatus
 from schemas.request_set_store_open import RequestSetStoreOpen
 from schemas.request_set_store_hours import RequestSetStoreHours
-from schemas.request_seller_profile_completion import RequestSellerProfileCompletion
+from schemas.request_seller_profile_completion import (RequestAdminSellerKyc, RequestKycChangeDecision, RequestKycChangeReject,
+                                                       RequestKycChangeRequest, RequestSellerProfileCompletion)
 
 # Seller Menu — Categories
 from schemas.request_create_category import RequestCreateCategory
@@ -74,6 +79,7 @@ class Schema:
 
     RequestUpdateProfile = RequestUpdateProfile
     RequestCreatePushSubscription = RequestCreatePushSubscription
+    RequestSetPromoPush = RequestSetPromoPush
 
     RequestCreateUserAddress = RequestCreateUserAddress
     RequestUpdateUserAddress = RequestUpdateUserAddress
@@ -87,6 +93,10 @@ class Schema:
     RequestSetStoreOpen = RequestSetStoreOpen
     RequestSetStoreHours = RequestSetStoreHours
     RequestSellerProfileCompletion = RequestSellerProfileCompletion
+    RequestAdminSellerKyc = RequestAdminSellerKyc
+    RequestKycChangeRequest = RequestKycChangeRequest
+    RequestKycChangeDecision = RequestKycChangeDecision
+    RequestKycChangeReject = RequestKycChangeReject
 
     RequestCreateCategory = RequestCreateCategory
     RequestUpdateCategory = RequestUpdateCategory
@@ -105,3 +115,9 @@ class Schema:
     RequestUploadOnboardingFile = RequestUploadOnboardingFile
 
     RequestCreateComplaint = RequestCreateComplaint
+
+    RequestStudioWhoami = RequestStudioWhoami
+
+    RequestPaskulitanSignup = RequestPaskulitanSignup
+    RequestPaskulitanRegister = RequestPaskulitanRegister
+    RequestActivateVouchers = RequestActivateVouchers

@@ -53,18 +53,15 @@ class DAOMoitReport(DAOBase):
                 result = (
                     self._supabase_client
                     .table("orders")
-                    .select("total_amount")
+                    .select("subtotal, delivery_fee")
                     .eq("status", "done")
                     .gte("created_at", since)
                     .range(offset, offset + page_size - 1)
                     .execute()
                 )
                 rows = result.data or []
-                for row in rows:
-                    amount = row.get("total_amount")
-                    if amount is None:
-                        continue
-                    total += Decimal(str(amount))
+                for row in rows:   # full order value, before any voucher (Jack 07/12, flow 20261207-voucher QĐ-V9)
+                    total += Decimal(str(row["subtotal"])) + Decimal(str(row.get("delivery_fee") or 0))
                 if len(rows) < page_size:
                     break
                 offset += page_size

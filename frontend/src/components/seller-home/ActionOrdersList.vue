@@ -101,7 +101,7 @@ export default {
                     code: orderCode(order.id),
                     customerName: order.receiver_name || order.users?.name || order.users?.email || this.$t('seller_orders.customer_fallback'),
                     items: order.order_items || [],
-                    totalText: new Intl.NumberFormat('vi-VN').format(order.total_amount || 0) + ' ₫',
+                    totalText: new Intl.NumberFormat('vi-VN').format(order.subtotal + (order.delivery_fee || 0)) + ' ₫',   // full value, without the buyer's voucher
                     time: formatVnTime(order.created_at, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
                     nextLabel: STATUS_NEXT[order.status] === 'confirmed' ? this.$t('seller_home.action_accept') : this.$t('seller_home.action_ready_delivery'),
                     readyWaitMinutes: minutesUntilReady(order, this.now),
@@ -115,11 +115,6 @@ export default {
                 key,
                 label: this.$t(`seller_dashboard.reject_reason_${key}`),
             }))
-        },
-
-        rejectReasonText() {
-            if (this.selectedReason === 'other') return this.customReason
-            return this.rejectReasonOptions.find(o => o.key === this.selectedReason)?.label || ''
         },
 
         canConfirmReject() {
@@ -265,8 +260,9 @@ export default {
             if (!this.canConfirmReject || !this.rejectingOrder) return
             this.rejecting = true
             try {
-                await apiSellerDashboard.updateOrderStatus(this.rejectingOrder.id, 'cancelled', this.rejectReasonText)
-                useDashboardStore().updateOrderLocally(this.rejectingOrder.id, 'cancelled')
+                // a code; "other" carries the seller's own words as a note, as on the order page (T178)
+                await useDashboardStore().setOrderStatus(this.rejectingOrder.id, 'cancelled', `seller_reject_${this.selectedReason}`,
+                    this.selectedReason === 'other' ? this.customReason.trim() : null)
                 this.showRejectDialog = false
                 this.$q.notify({
                     classes: 'quasar-notify-positive',
@@ -356,7 +352,7 @@ export default {
                     <div class="item-left">
                         <span class="item-qty">{{ item.quantity }}</span>
                         <span class="item-sep">×</span>
-                        <span class="item-name">{{ item.name_snapshot }}<span v-if="item.variant_name_snapshot" class="order-variant"> ({{ item.variant_name_snapshot }})</span></span>
+                        <span class="item-name wrap-anywhere">{{ item.name_snapshot }}<span v-if="item.variant_name_snapshot" class="order-variant"> ({{ item.variant_name_snapshot }})</span></span>
                     </div>
                     <span class="item-price">{{ fmt(item.price_snapshot * item.quantity) }}</span>
                 </div>
@@ -595,6 +591,12 @@ export default {
     font-size: 15px;
     font-weight: 600;
     color: var(--text-primary);
+    /* a long name with no spaces wraps anywhere, at most 2 lines then "…" (BUGS #46) */
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
 }
 
 .order-code-line {

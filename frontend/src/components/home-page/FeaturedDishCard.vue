@@ -100,8 +100,8 @@ export default {
         </div>
 
         <div class="food-info">
-            <div class="food-name">{{ name }}</div>
-            <div class="seller-name">{{ sellerName }}</div>
+            <div class="food-name wrap-anywhere">{{ name }}</div>
+            <div class="seller-name wrap-anywhere">{{ sellerName }}</div>
             <div class="price-row">
                 <div class="food-price">{{ price }}</div>
                 <q-btn v-if="!soldOut" flat dense no-caps :loading="loading" @click="handleAddToCart">

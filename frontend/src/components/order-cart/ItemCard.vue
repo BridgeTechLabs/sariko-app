@@ -138,7 +138,7 @@ export default {
 
                     <div class="item-metadata">
                         <div class="group-1">
-                            <div class="item-name">
+                            <div class="item-name wrap-anywhere">
                                 {{ itemName }}
                                 <span v-if="itemVariantName" class="item-variant">{{ itemVariantName }}</span>
                                 <span v-if="itemUnavailable" class="item-sold-out">{{ $t('cart_page.sold_out_label') }}</span>

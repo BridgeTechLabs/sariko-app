@@ -27,3 +27,10 @@
 
   --border-color: #374151;
 }
+
+/* Text people type (names, addresses, notes, dishes): one word longer than the line breaks anywhere, and its flex row may
+   shrink it instead of widening the whole page (BUGS #46 / #47, scan of every V1 screen). */
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

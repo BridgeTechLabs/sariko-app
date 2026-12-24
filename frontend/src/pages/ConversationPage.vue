@@ -61,7 +61,7 @@ export default {
                     <img v-if="partyAvatar" :src="partyAvatar" class="avatar-img">
                     <div v-else class="avatar-fallback"><User :size="18" /></div>
                 </q-avatar>
-                <div class="party-name">{{ partyName }}</div>
+                <div class="party-name wrap-anywhere">{{ partyName }}</div>
             </div>
         </template>
 

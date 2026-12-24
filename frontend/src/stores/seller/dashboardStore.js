@@ -45,7 +45,7 @@ export const useDashboardStore = defineStore("dashboardStore", {
         revenue(state) {
             const value = state.orders
                 .filter(o => o.status !== 'cancelled')
-                .reduce((sum, o) => sum + (o.total_amount || 0), 0)
+                .reduce((sum, o) => sum + o.subtotal + (o.delivery_fee || 0), 0)   // full value: a buyer's voucher is paid by SariKo, not the seller
             if (!value) return '—'
             return new Intl.NumberFormat('vi-VN').format(value) + ' ₫'
         },
@@ -94,10 +94,16 @@ export const useDashboardStore = defineStore("dashboardStore", {
                     open_now: res.open_now,        // switch + hours: what buyers see
                     rating_avg: res.rating_avg,
                     rating_count: res.rating_count,
+                    is_listed: res.is_listed,      // shown to buyers: the AI Studio card needs it
                 }
             } catch (e) {
                 console.error('dashboardStore - fetchSellerInfo -', e)
             }
+        },
+
+        // studio-integration QĐ-4: a code the AI Studio site trades for this store. Throws.
+        async fetchStudioLoginCode() {
+            return (await apiSellerDashboard.getStudioLoginCode()).code
         },
 
         // GET /sellers/me/earnings: kept here so the Me preview and the Earnings page show it at once. Throws.

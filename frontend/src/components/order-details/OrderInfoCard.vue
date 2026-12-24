@@ -14,9 +14,12 @@ export default {
         code() {
             return orderCode(this.order?.id)
         },
-        subtotal() {
-            if (!this.order) return 0
-            return (this.order.total_amount || 0) - (this.order.delivery_fee || 0)
+        // a cancelled order that used a voucher: back in the wallet, or past its last day (API voucher_back)
+        voucherNote() {
+            if (this.order?.voucher_back == null) return ''
+            return this.order.voucher_back
+                ? this.$t('order_detail.voucher_back')
+                : this.$t('order_detail.voucher_expired', { date: this.order.voucher_valid_until.replaceAll('-', '.') })
         },
         totalText() {
             if (!this.order) return ''
@@ -75,7 +78,7 @@ export default {
         </div>
         <div class="order-row">
             <span class="label">{{ $t('order_detail.label_seller') }}</span>
-            <span>{{ order.seller_profiles?.store_name }}</span>
+            <span class="wrap-anywhere">{{ order.seller_profiles?.store_name }}</span>
         </div>
         <div class="order-row">
             <span class="label">{{ $t('order_detail.label_delivery') }}</span>
@@ -83,7 +86,7 @@ export default {
         </div>
         <div class="order-row" v-if="order.delivery_address">
             <span class="label">{{ $t('order_detail.label_address') }}</span>
-            <span class="address-text">{{ order.delivery_address }}</span>
+            <span class="address-text wrap-anywhere">{{ order.delivery_address }}</span>
         </div>
         <div class="order-row" v-if="order.delivery_appointment">
             <span class="label">{{ $t('order_detail.label_appointment') }}</span>
@@ -91,14 +94,14 @@ export default {
         </div>
         <div class="order-row" v-if="order.note">
             <span class="label">{{ $t('order_detail.label_note') }}</span>
-            <span>{{ order.note }}</span>
+            <span class="wrap-anywhere">{{ order.note }}</span>
         </div>
 
         <div class="dashed-line" />
 
         <template v-for="item in order.order_items" :key="item.id">
         <div class="order-row">
-            <span>{{ item.quantity }}x {{ item.name_snapshot }}<span v-if="item.variant_name_snapshot" class="order-variant"> ({{ item.variant_name_snapshot }})</span></span>
+            <span class="wrap-anywhere">{{ item.quantity }}x {{ item.name_snapshot }}<span v-if="item.variant_name_snapshot" class="order-variant"> ({{ item.variant_name_snapshot }})</span></span>
             <span class="order-price">{{ formatPrice(item.price_snapshot * item.quantity) }}</span>
         </div>
         <OptionLines :options="item.options_snapshot" />
@@ -108,16 +111,21 @@ export default {
 
         <div class="order-row">
             <span class="label">{{ $t('order_detail.label_subtotal') }}</span>
-            <span>{{ formatPrice(subtotal) }}</span>
+            <span>{{ formatPrice(order.subtotal) }}</span>
         </div>
         <div class="order-row" v-if="order.delivery_fee">
             <span class="label">{{ $t('order_detail.label_delivery_fee') }}</span>
             <span>{{ formatPrice(order.delivery_fee) }}</span>
         </div>
+        <div class="order-row" v-if="order.discount_amount > 0">
+            <span class="label">{{ $t('order_detail.label_voucher') }}</span>
+            <span>-{{ formatPrice(order.discount_amount) }}</span>
+        </div>
         <div class="order-row total">
             <span>{{ $t('order_detail.label_total') }}</span>
             <span>{{ totalText }}</span>
         </div>
+        <div v-if="voucherNote" class="voucher-note">{{ voucherNote }}</div>
     </div>
 </template>
 
@@ -146,6 +154,12 @@ export default {
 .label {
     color: rgba(255, 255, 255, 0.5);
     font-weight: 500;
+}
+
+.voucher-note {
+    margin-top: 8px;
+    font-size: 13px;
+    color: $accent;
 }
 
 .address-text {

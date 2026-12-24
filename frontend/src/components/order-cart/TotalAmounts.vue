@@ -1,14 +1,17 @@
 <script>
-import { ScanBarcode, AlertCircle, Calendar, Clock } from 'lucide-vue-next';
+import { ScanBarcode, AlertCircle, Calendar, Clock, Ticket, ChevronRight } from 'lucide-vue-next';
+import VoucherPicker from '@/components/voucher/VoucherPicker.vue';
 import { mapGetters, mapState } from 'pinia';
 import { useCartStore } from '@/stores/cart/cartStore.js';
 import { useOrderStore } from '@/stores/order/orderStore.js';
 import { useAuthStore, BUYER_MISSING_ROUTES } from '@/stores/auth/authStore.js';
 import { useDeliveryStore } from '@/stores/delivery/deliveryStore.js';
+import { useVoucherStore } from '@/stores/voucher/voucherStore';
+import { formatVnd } from '@/utils/priceDisplay';
 
 export default {
     components: {
-        ScanBarcode, AlertCircle, Calendar, Clock
+        ScanBarcode, AlertCircle, Calendar, Clock, Ticket, ChevronRight, VoucherPicker
     },
 
     data() {
@@ -40,8 +43,26 @@ export default {
         quotationError() {
             return this.deliveryStore.quotationError
         },
+        voucherStore() {
+            return useVoucherStore()
+        },
+        // the "Voucher" row: hidden when no voucher fits this cart (all are worth the same, so the first one tells)
+        voucherOffer() {
+            const v = this.voucherStore.usable[0]
+            return v && this.voucherStore.discountFor(v, this.subtotal, this.deliveryFee) > 0 ? v : null
+        },
+        discount() {
+            return this.voucherStore.discountFor(this.voucherStore.selected, this.subtotal, this.deliveryFee)
+        },
+        // part of the voucher is not used: it covers dishes only, and VNPay keeps its minimum (QĐ-V4)
+        voucherNote() {
+            const v = this.voucherStore.selected
+            if (!this.discount || this.discount >= v.value_vnd) return ''
+            const unused = formatVnd(v.value_vnd - this.discount)
+            return this.$t(this.discount === this.subtotal ? 'cart_page.voucher.note_dishes_only' : 'cart_page.voucher.note_unused', { amount: unused })
+        },
         totalAmount() {
-            return this.subtotal + this.deliveryFee
+            return this.subtotal + this.deliveryFee - this.discount
         },
         totalAmountText() {
             return new Intl.NumberFormat('vi-VN').format(this.totalAmount) + ' ₫'
@@ -104,6 +125,7 @@ export default {
     },
 
     methods: {
+        formatVnd,
         _updateHeight() {
             const h = this.$refs?.totalAmountsRef?.offsetHeight || 0
             document.documentElement.style.setProperty('--total-amount-height', `${h}px`)
@@ -128,6 +150,7 @@ export default {
                 if (authStore.inputReceiverName) deliveryOpts.receiver_name = authStore.inputReceiverName
                 if (authStore.inputReceiverPhone) deliveryOpts.receiver_phone = authStore.inputReceiverPhone
                 if (authStore.inputDeliveryNote) deliveryOpts.delivery_note = authStore.inputDeliveryNote
+                if (this.discount) deliveryOpts.voucher_id = this.voucherStore.selected.id
 
                 const orderStore = useOrderStore()
                 const appt = this.isPreorder && this.deliveryDate && this.deliveryTime
@@ -138,6 +161,7 @@ export default {
                     const cartStore = useCartStore()
                     cartStore.$reset()
                     this.deliveryStore.reset()
+                    this.voucherStore.select(null)
 
                     // Open VNPay payment in new tab
                     try {
@@ -163,6 +187,10 @@ export default {
                     }
                     return
                 }
+                if (e.detail?.code?.startsWith('voucher_')) {
+                    this.voucherStore.onOrderError(e.detail.code)   // the cart stays as it is
+                    return
+                }
                 const cartStore = useCartStore()
                 await cartStore.refreshCart()
             } finally {
@@ -173,6 +201,8 @@ export default {
 
     mounted() {
         this._updateHeight()
+        this.voucherStore.orderError = null
+        this.voucherStore.loadWallet()
 
         // Fetch delivery quotation if cart has items
         if (this.cart && this.cartItems.length > 0) {
@@ -209,6 +239,18 @@ export default {
                 <span v-else>{{ deliveryFeeText }}</span>
             </div>
         </div>
+
+        <template v-if="voucherOffer">
+            <button type="button" class="voucher-line" @click="$refs.picker.open()">
+                <Ticket :size="18" class="voucher-icon" aria-hidden="true" />
+                <span class="voucher-label">{{ $t('cart_page.voucher.label') }}</span>
+                <span v-if="discount" class="voucher-amount">-{{ formatVnd(discount) }}</span>
+                <span v-else class="voucher-hint">{{ $t('cart_page.voucher.hint_choose') }}</span>
+                <ChevronRight :size="16" class="voucher-arrow" aria-hidden="true" />
+            </button>
+            <div v-if="voucherNote" class="voucher-note">{{ voucherNote }}</div>
+            <VoucherPicker ref="picker" />
+        </template>
 
         <div class="dashed-line" />
 
@@ -300,6 +342,11 @@ export default {
             </i18n-t>
         </q-checkbox>
 
+        <div v-if="voucherStore.orderError" class="validation-card" role="alert">
+            <AlertCircle class="validation-icon" :size="16" />
+            <div class="validation-messages">{{ $t(`api_errors.${voucherStore.orderError}`) }}</div>
+        </div>
+
         <div class="button-checkout">
             <q-btn class="button" dense no-caps :loading="submitting" :disable="!canPlaceOrder" @click="onPlaceOrder">
                 <ScanBarcode class="icon" /> {{ $t('cart_page.section_total_amount.button_label_checkout') }} · {{ totalAmountText }}
@@ -334,6 +381,51 @@ export default {
 .sub-color {
     color: rgb(255, 255, 255, 0.5)
 }
+/* one tappable row, like Shopee's voucher row: opens the voucher sheet */
+.voucher-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    margin-bottom: 8px;
+    border: none;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.voucher-icon {
+    color: $accent;
+}
+
+.voucher-label {
+    flex: 1;
+}
+
+.voucher-amount {
+    color: $accent;
+    font-weight: 600;
+}
+
+.voucher-hint {
+    color: var(--text-secondary);
+}
+
+.voucher-arrow {
+    color: var(--text-muted);
+}
+
+.voucher-note {
+    margin: -4px 0 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
 .agree {
     margin-bottom: 12px;
     font-size: 13px;

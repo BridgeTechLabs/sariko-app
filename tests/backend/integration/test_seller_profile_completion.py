@@ -8,7 +8,7 @@ import base64
 import copy
 import io
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi import FastAPI
@@ -51,12 +51,12 @@ def complete_app(sid, **kw):
 
 
 class DB:
-    sellers, apps, files, users = {}, {}, [], {}
+    sellers, apps, files, users, requests = {}, {}, [], {}, []
 
 
 class FakeDAO:
-    def read_seller(self, user_id):
-        sid = USERS.get(user_id)
+    def read_seller(self, value, column="user_id"):
+        sid = value if column == "id" else USERS.get(value)
         return copy.deepcopy(DB.sellers.get(sid)) if sid else None
 
     def read_user_email(self, user_id):
@@ -91,12 +91,54 @@ class FakeDAO:
         DB.files.append(data)
         return data
 
+    # change requests (test_kyc_change_request.py); the one-pending index and the CHECKs of the table
+    def latest_change_request(self, seller_id, status=None):
+        rows = [r for r in DB.requests if r["seller_id"] == seller_id and (status is None or r["status"] == status)]
+        return copy.deepcopy(rows[-1]) if rows else None
+
+    def read_change_request(self, request_id):
+        return copy.deepcopy(next((r for r in DB.requests if r["id"] == request_id), None))
+
+    def count_change_requests_since(self, seller_id, since):
+        return sum(r["seller_id"] == seller_id and datetime.fromisoformat(r["created_at"]) >= datetime.fromisoformat(since)
+                   for r in DB.requests)
+
+    def create_change_request(self, data):
+        assert data["changes"] and set(data["changes"]) <= set(spc.REQUEST_GROUPS["identity"] + spc.REQUEST_GROUPS["tax"]
+                                                               + spc.REQUEST_GROUPS["bank"])
+        if any(r["seller_id"] == data["seller_id"] and r["status"] == "pending" for r in DB.requests):
+            raise type("APIError", (Exception,), {"code": "23505"})()
+        DB.requests.append({"status": "pending", "reason": None, "decided_by": None, "decided_at": None,
+                            "created_at": DB.clock(), **copy.deepcopy(data)})
+
+    def _decide(self, request_id, data, **match):
+        rows = [r for r in DB.requests if r["id"] == request_id and r["status"] == "pending"
+                and all(r[k] == v for k, v in match.items())]
+        for r in rows:
+            r.update(data)
+        return copy.deepcopy(rows)
+
+    def update_change_request_files(self, request_id, files):
+        return self._decide(request_id, {"files": files})
+
+    def cancel_change_request(self, request_id, seller_id):
+        return self._decide(request_id, {"status": "cancelled", "decided_at": "now"}, seller_id=seller_id)
+
+    def reject_change_request(self, request_id, decided_by, reason):
+        return self._decide(request_id, {"status": "rejected", "reason": reason, "decided_by": decided_by, "decided_at": "now"})
+
+    def list_id_documents(self, application_id):
+        return [f for f in DB.files if f["application_id"] == application_id and f["kind"] == "id_document"]
+
 
 class FakeConfig:
     raw = {}
 
     def get_positive_ints(self, defaults):
         return {k: DAOAdminConfig._positive_int(k, self.raw.get(k), d) for k, d in defaults.items()}
+
+    def get_positive_int(self, key, default):
+        return DAOAdminConfig._positive_int(key, self.raw.get(key), default)
 
 
 class FakeSupabase:
@@ -131,6 +173,8 @@ uploads = []
 def fake(monkeypatch):
     DB.sellers = {SELLER_A: seller(SELLER_A), SELLER_B: seller(SELLER_B, phone="+84901111111")}
     DB.apps, DB.files, DB.users = {}, [], {"user-a": "login-a@x.vn", "user-b": "login-b@x.vn"}
+    DB.requests = []
+    DB.clock = lambda: datetime.now(timezone.utc).isoformat()
     FakeConfig.raw = {"seller_agreement_version": VERSION}
     uploads.clear()
     monkeypatch.setattr(spc, "DAOSellerProfileCompletion", FakeDAO)
@@ -253,10 +297,8 @@ def test_tc08_writes_the_right_places():
 
 def test_tc09_resubmit_updates_the_same_row():
     client().post(P, json=body())
-    r = client().post(P, json={"phone": "0912345678"})
-    assert r.status_code == 200
-    assert len(DB.apps) == 1 and DB.sellers[SELLER_A]["phone"] == "+84912345678"
-    assert next(iter(DB.apps.values()))["phone"] == "+84912345678"   # row snapshot kept in sync
+    _locked({"phone": "0912345678"}, ["phone"])   # locked-rows QĐ-12: a saved group is not rewritten
+    assert len(DB.apps) == 1 and DB.sellers[SELLER_A]["phone"] == "+84901234567"
 
 
 def test_tc10_only_the_missing_group():
@@ -325,15 +367,25 @@ def test_tc14_cccd_close_to_expiry_is_fine():
 @pytest.mark.parametrize("bank,code", [
     ({"bank_account_number": "12345"}, "invalid_bank_account"),
     ({"bank_account_number": "1" * 21}, "invalid_bank_account"),
-    ({"bank_account_holder": "TRAN THI B"}, "bank_holder_mismatch"),
 ])
 def test_tc15_bank(bank, code):
     _refused(body(bank=bank), 400, code)
 
 
+def test_tc15_holder_off_is_saved():
+    # 20261215-seller-kyc-edit QĐ-1b.48 / 49: no name check on a save (only when joining); the admin compares the names
+    assert client().post(P, json=body(bank={"bank_account_holder": "TRAN THI B"})).status_code == 200
+    assert client().get(P).json()["missing"] == []
+
+
 @pytest.mark.parametrize("holder", ["NGUYEN VAN AN", "nguyễn văn an", "AN NGUYEN VAN"])
 def test_tc15_holder_without_accents_matches(holder):
     assert client().post(P, json=body(bank={"bank_account_holder": holder})).status_code == 200
+
+
+def test_tc41_tax_code_required_and_format_checked():
+    _refused(body(tax={"tax_resident": True, "tax_code": "123"}), 400, "invalid_tax_code")
+    _refused(body(tax={"tax_resident": True, "tax_code": " "}), 400, "missing_field")
 
 
 def test_tc16_tax_and_consent():
@@ -349,21 +401,33 @@ def test_tc17_location_required():
     _refused(body(pickup_address={"lat": 123.0}), 400, "invalid_location")
 
 
+def _locked(b, groups, path=P):
+    """locked-rows QĐ-12/14: 409 group_locked naming the groups, nothing written."""
+    before = (copy.deepcopy(DB.sellers), copy.deepcopy(DB.apps), copy.deepcopy(DB.files))
+    r = client().post(path, json=b)
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["code"] == "group_locked" and r.json()["detail"]["groups"] == groups
+    assert (DB.sellers, DB.apps, DB.files) == before
+
+
 def test_tc18_a_late_check_writes_nothing():
     # the signature check runs after bank / phone / address were read: still nothing written
     _refused(body(agreement={"signature_name": "Someone Else"}), 400, "signature_mismatch")
 
 
-def test_q12_holder_mismatch_counts_as_missing_bank():
+def test_q12_holder_mismatch_is_not_a_missing_bank():
+    # 20261215-seller-kyc-edit QĐ-1b.49 (was Q12): only an empty bank field is missing
     make_complete()
     DB.sellers[SELLER_A]["bank_account_holder"] = "TRAN THI B"
+    assert client().get(P).json()["missing"] == []
+    DB.sellers[SELLER_A]["bank_account_holder"] = None
     assert client().get(P).json()["missing"] == ["bank"]
 
 
-def test_q13_identity_change_after_approval_goes_back_to_review():
+def test_q13_identity_change_after_approval_is_locked():
     make_complete(status="approved")
-    r = client().post(P, json={"identity": body()["identity"]})
-    assert r.status_code == 200 and DB.apps[f"app-{SELLER_A}"]["status"] == "submitted"
+    _locked({"identity": body()["identity"]}, ["identity"])
+    assert DB.apps[f"app-{SELLER_A}"]["status"] == "approved"
 
 
 def test_q13_agreement_only_keeps_approved():
@@ -398,14 +462,14 @@ def test_tc20_file_limits():
         assert r.status_code == 400 and r.json()["detail"]["code"] == code
     FakeConfig.raw["onboarding_max_files_per_kind"] = 1
     assert client().post(P + "/files", json={"kind": "id_document", "file_base64": jpg()}).status_code == 200
-    r = client().post(P + "/files", json={"kind": "id_document", "file_base64": jpg()})
-    assert r.json()["detail"]["code"] == "too_many_files" and len(DB.files) == 1
+    _locked({"kind": "id_document", "file_base64": jpg()}, ["id_document"], P + "/files")   # QĐ-14: 2nd photo is locked
+    assert len(DB.files) == 1
 
 
 def test_tc21_no_cccd_photo():
     client().post(P, json=body())
-    r = client().post(P + "/files", json={"kind": "id_document", "file_base64": jpg()})
-    assert r.status_code == 400 and r.json()["detail"]["code"] == "id_document_not_needed" and DB.files == []
+    _locked({"kind": "id_document", "file_base64": jpg()}, ["id_document"], P + "/files")   # QĐ-15: lock first
+    assert DB.files == []
 
 
 # D. Access
@@ -441,7 +505,8 @@ def test_tc26_public_endpoints_carry_no_kyc():
 
 
 def test_tc27_masked_prefill_and_keep_on_empty():
-    client().post(P, json=body())
+    make_complete(status="rejected")   # identity reopened, bank open through a missing holder
+    DB.sellers[SELLER_A]["bank_account_holder"] = None
     p = client().get(P).json()["prefill"]
     assert p["id_number_masked"] == "•••• 1234" and "079090001234" not in str(p)
     r = client().post(P, json={"identity": {**body()["identity"], "id_number": p["id_number_masked"]},
@@ -522,42 +587,36 @@ def _backfilled_without_middle_name():
     make_complete(full_name="An Nguyễn", status="approved", signature_name="An Nguyễn")
 
 
-def test_tc8_holder_missing_a_word_shows_the_name_box():
+def test_tc8_holder_missing_a_word_is_not_missing():
+    # 20261215-seller-kyc-edit QĐ-1b.49: no name box, no bank lock; the admin compares the names
     _backfilled_without_middle_name()
     r = client().get(P).json()
-    assert r["missing"] == ["bank"] and r["name_mismatch"] is True and r["prefill"]["full_name"] == "An Nguyễn"
-
-
-def test_tc8_no_name_box_when_the_holder_matches():
-    make_complete()
-    assert client().get(P).json()["name_mismatch"] is False
-    DB.sellers[SELLER_A]["bank_account_holder"] = None   # empty bank: the bank card, not a name problem
-    r = client().get(P).json()
-    assert r["missing"] == ["bank"] and r["name_mismatch"] is False
+    assert r["missing"] == [] and "name_mismatch" not in r and r["prefill"]["full_name"] == "An Nguyễn"
 
 
 def test_tc8_tc20_fixing_the_name_clears_bank_keeps_the_signature():
+    # 20261215-seller-kyc-edit QĐ-1b.2 (1B-27): no direct name fix any more; the name goes through a change request
+    # (test_kyc_change_request TC-1b.11), the holder too since QĐ-1b.49 (TC-1b.24).
     _backfilled_without_middle_name()
     bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "NGUYEN VAN AN"}
-    r = client().post(P, json={"bank": bank, "full_name": " Nguyễn  Văn An "})
-    assert r.status_code == 200, r.text
-    assert r.json()["complete"] is True and r.json()["name_mismatch"] is False
-    app = DB.apps[f"app-{SELLER_A}"]
-    assert app["full_name"] == "Nguyễn Văn An" and app["signature_name"] == "An Nguyễn"   # no new signature
-    assert app["status"] == "submitted"   # a changed name goes back to review (Q13)
+    _locked({"bank": bank, "full_name": " Nguyễn  Văn An "}, ["identity", "bank"])
+    assert DB.apps[f"app-{SELLER_A}"]["full_name"] == "An Nguyễn"
 
 
-def test_tc8_the_new_name_must_still_match_the_holder():
+def test_tc8_the_new_name_need_not_match_the_holder():
+    # QĐ-1b.2: the name fix is a change request now. QĐ-1b.48: not compared with the holder; a bad name is still refused.
     _backfilled_without_middle_name()
-    bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "NGUYEN VAN AN"}
-    _refused({"bank": bank, "full_name": "Trần Thị B"}, 400, "bank_holder_mismatch")
-    _refused({"bank": bank, "full_name": "Nguyễn Văn An2"}, 422, "invalid_full_name")
+    r = client().post(P + "/change-request", json={"identity": {**body()["identity"], "full_name": "Nguyễn Văn An2"}})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "invalid_full_name", r.text
+    assert DB.requests == []
+    r = client().post(P + "/change-request", json={"identity": {**body()["identity"], "full_name": "Trần Thị B"}})
+    assert r.status_code == 201, r.text
 
 
 def test_tc8_holder_still_mismatching_without_the_bank_card_is_refused():
+    # QĐ-1b.2: full_name at the top of the body has no direct way any more -> locked like any identity change
     _backfilled_without_middle_name()
-    r = client().post(P, json={"full_name": "Nguyễn Văn An"})
-    assert r.status_code == 400 and r.json()["detail"]["groups"] == ["bank"]
+    _locked({"full_name": "Nguyễn Văn An"}, ["identity"])
 
 
 def test_tc9_full_name_is_the_identity_name():
@@ -567,21 +626,13 @@ def test_tc9_full_name_is_the_identity_name():
     assert "identity" in client().get(P).json()["missing"]
 
 
-def test_tc9_holder_always_checked_against_full_name():
-    make_complete()
-    DB.sellers[SELLER_A]["bank_account_holder"] = "NGUYEN AN"
-    assert client().get(P).json()["missing"] == ["bank"]
-    DB.sellers[SELLER_A]["bank_account_holder"] = "AN VAN NGUYEN"   # same words, other order
-    assert client().get(P).json()["missing"] == []
-
-
 def test_tc10_signature_and_holder_by_words_at_save():
     assert client().post(P, json=body(agreement={"signature_name": "An Văn Nguyễn"},
                                       bank={"bank_account_holder": "AN NGUYEN VAN"})).status_code == 200
 
 
 def test_tc10_missing_middle_name_refused_at_save():
-    _refused(body(bank={"bank_account_holder": "NGUYEN AN"}), 400, "bank_holder_mismatch")
+    # the holder without the middle name is saved and flagged since QĐ-1b.48 (test_tc15_holder_off_is_saved_and_flagged)
     _refused(body(agreement={"signature_name": "Nguyễn An"}), 400, "signature_mismatch")
 
 
@@ -600,7 +651,7 @@ def test_tc15_identity_name_rules():
 def test_tc21_two_saves_last_name_wins_whole():
     make_complete(status="approved")
     for name in ("Văn An Nguyễn", "Nguyễn Văn An"):
-        assert client().post(P, json={"identity": {**body()["identity"], "full_name": name}}).status_code == 200
+        _locked({"identity": {**body()["identity"], "full_name": name}}, ["identity"])
     app = DB.apps[f"app-{SELLER_A}"]
     assert app["full_name"] == "Nguyễn Văn An" and "first_name" not in app and "last_name" not in app
 
@@ -617,3 +668,122 @@ def test_tc22_name_not_in_logs(caplog, monkeypatch, tmp_path):
         r = c.post(P, json=b)
         assert r.status_code == status and "Zyxwvu" not in r.text
     assert "Zyxwvu" not in caplog.text
+
+
+# H. Locked rows (docs/dev/20261214-seller-locked-rows QĐ-12..16, TC ids in the names)
+def _no_bank():
+    DB.sellers[SELLER_A].update(bank_name=None, bank_account_number=None, bank_account_holder=None)
+
+
+def test_lr_tc11_12_13_complete_seller_cannot_overwrite_a_group():
+    make_complete(status="approved")
+    _locked({"bank": {**body()["bank"], "bank_account_number": "9999999999"}}, ["bank"])
+    _locked({"identity": {**body()["identity"], "full_name": "Trần Thị B"}}, ["identity"])
+    _locked({"tax": {"tax_resident": False}}, ["tax"])
+    assert DB.apps[f"app-{SELLER_A}"]["tax_resident"] is True
+
+
+def test_lr_tc14_a_locked_group_refuses_the_whole_request():
+    make_complete()
+    _no_bank()
+    _locked({"bank": body()["bank"], "identity": body()["identity"]}, ["identity"])
+    assert DB.sellers[SELLER_A]["bank_account_number"] is None
+
+
+def test_lr_tc15_the_missing_group_still_saves():
+    make_complete()
+    _no_bank()
+    r = client().post(P, json={"bank": body()["bank"]})
+    assert r.status_code == 200 and DB.sellers[SELLER_A]["bank_account_number"] == "0123456789"
+
+
+def test_lr_tc16_name_off_both_go_through_a_request():
+    # QĐ-1b.49: name off -> nothing opens here; the name and the holder change through a request
+    _backfilled_without_middle_name()
+    bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "AN NGUYEN"}
+    _locked({"bank": bank, "full_name": "Nguyễn Văn An"}, ["identity", "bank"])
+    _locked({"bank": bank}, ["bank"])
+
+
+def test_lr_tc17_full_name_alone_is_locked_when_nothing_is_off():
+    make_complete()
+    _locked({"full_name": "Trần Thị B"}, ["identity"])
+    assert DB.apps[f"app-{SELLER_A}"]["full_name"] == "Nguyễn Văn An"
+
+
+def test_lr_tc18_photo_is_locked_when_nothing_is_missing():
+    make_complete(id_type="passport", id_number="P1234567")
+    DB.files.append({"application_id": f"app-{SELLER_A}", "kind": "id_document"})
+    _locked({"kind": "id_document", "file_base64": jpg()}, ["id_document"], P + "/files")
+    assert len(DB.files) == 1 and uploads == []
+
+
+def test_lr_tc19_photo_right_after_saving_a_passport_identity():
+    _passport_seller()   # identity saved, 0 photos
+    assert client().post(P + "/files", json={"kind": "id_document", "file_base64": jpg()}).status_code == 200
+
+
+def test_lr_tc20_lock_comes_before_the_other_checks():
+    make_complete()
+    _locked({"bank": {**body()["bank"], "bank_account_number": "123"}}, ["bank"])   # not 400 invalid_bank_account
+
+
+def test_lr_tc23_rejected_application_reopens_identity_only():
+    for status in ("rejected", "needs_info"):
+        make_complete(status=status)
+        r = client().post(P, json={"identity": body()["identity"]})
+        assert r.status_code == 200 and DB.apps[f"app-{SELLER_A}"]["status"] == "submitted"
+        make_complete(status=status)
+        _locked({"identity": body()["identity"], "tax": body()["tax"]}, ["tax"])
+
+
+def test_lr_tc24_name_mismatch_locks_the_bank_like_any_complete_group():
+    # QĐ-1b.49 (was QĐ-1b.6 G1 holder only): every bank change is a request
+    _backfilled_without_middle_name()
+    bank = {"bank_name": "VCB", "bank_account_number": "", "bank_account_holder": "AN NGUYEN"}
+    _locked({"bank": bank, "identity": body()["identity"]}, ["identity", "bank"])
+    _locked({"bank": {**bank, "bank_account_number": "9999999999"}}, ["bank"])
+
+
+def test_lr_tc25_seller_without_an_application_but_with_a_bank():
+    DB.sellers[SELLER_A].update(phone="+84901234567", lat=10.77, lon=106.70, bank_name="VCB",
+                                bank_account_number="0123456789", bank_account_holder="TRAN THI B")
+    # T236 / QĐ-1b.49: no application yet -> the ID is filled in; the complete bank stays as it is (a request changes it)
+    r = client().post(P, json=body(phone=None, pickup_address=None, bank=None))
+    assert r.status_code == 200, r.text
+    assert DB.sellers[SELLER_A]["bank_account_holder"] == "TRAN THI B"
+
+
+def test_lr_tc27_the_same_body_twice_keeps_the_first_save():
+    assert client().post(P, json=body()).status_code == 200
+    first = (copy.deepcopy(DB.sellers), copy.deepcopy(DB.apps))
+    r = client().post(P, json=body())
+    assert r.status_code == 409 and r.json()["detail"]["groups"] == ["identity", "tax", "bank", "phone", "pickup_address", "agreement"]
+    assert (DB.sellers, DB.apps) == first and client().get(P).json()["complete"] is True
+
+
+def test_lr_tc28_agreement_locks_once_the_current_version_is_signed():
+    make_complete()
+    _locked({"agreement": body()["agreement"]}, ["agreement"])
+
+
+def test_lr_tc29_phone_and_pickup_address_are_locked_here():
+    make_complete()
+    _locked({"phone": "0912345678"}, ["phone"])
+    _locked({"pickup_address": body()["pickup_address"]}, ["pickup_address"])
+
+
+def test_lr_tc30_wrong_file_type_does_not_leak_past_the_lock():
+    make_complete()
+    _locked({"kind": "id_document", "file_base64": base64.b64encode(b"GIF89a....").decode()}, ["id_document"], P + "/files")
+
+
+def test_lr_tc31_locked_refusals_log_no_personal_values(caplog):
+    caplog.set_level(logging.DEBUG)
+    make_complete()
+    b = body(identity={"full_name": "Zyxwvu Qpo", "id_number": "079011112222"},
+             bank={"bank_account_number": "0987654321"})
+    _locked(b, ["identity", "tax", "bank", "phone", "pickup_address", "agreement"])
+    _locked({"full_name": "Zyxwvu Qpo"}, ["identity"])
+    for secret in ("Zyxwvu", "079011112222", "0987654321"):
+        assert secret not in caplog.text

@@ -7,6 +7,12 @@ export const apiSellerDashboard = {
         return response.data
     },
 
+    // One-time code (60 seconds) that opens AI Studio as this store. _silent: the Home card shows its own toast.
+    getStudioLoginCode: async () => {
+        const response = await apiClient.post('/v1/studio/login-code', null, { _silent: true })
+        return response.data
+    },
+
     setStoreOpen: async (isOpen) => {
         const response = await apiClient.patch('/v1/sellers/me/open', { is_open: isOpen })
         return response.data

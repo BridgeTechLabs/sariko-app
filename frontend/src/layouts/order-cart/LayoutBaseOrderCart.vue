@@ -106,4 +106,8 @@ export default {
     padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Quasar sizes the scroll content to what it holds: hold it to the screen so long words cannot widen it (BUGS #47 scan) */
+.scroll-area :deep(.q-scrollarea__content) {
+    width: 100%;
+}
 </style>

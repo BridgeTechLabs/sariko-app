@@ -4,6 +4,7 @@ import { apiErrorMessage } from '@/lib/axiosPolicy.js'
 import { fileToBase64 } from '@/utils/fileToBase64'
 import { i18n } from '@/plugins/i18n'
 import { cleanFullName, nameMatches, squash } from '@/utils/sellerName'
+import { resetTurnstile } from '@/composables/turnstile'
 
 const INVITE_ONLY = ['enterprise']
 
@@ -416,10 +417,7 @@ export const useJoinStore = defineStore('joinStore', {
         },
 
         resetCaptcha() {
-            this.turnstileToken = null
-            try {
-                if (window.turnstile && this.turnstileWidgetId !== null) window.turnstile.reset(this.turnstileWidgetId)
-            } catch { /* widget gone */ }
+            resetTurnstile(this)
         },
 
         async submit() {

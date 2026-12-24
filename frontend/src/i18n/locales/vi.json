@@ -87,6 +87,7 @@
         "dish_photo_missing": "Còn món chưa có ảnh.",
         "options_sold_out": "Hết món: {name}",
         "option_unknown": "Một số lựa chọn của {name} không còn nữa. Vui lòng chọn lại.",
+        "variant_required": "Vui lòng chọn lại mức giá cho {name}.",
         "option_unavailable": "{option} hiện không còn. Vui lòng chọn lại.",
         "option_required": "Chọn một mục trong {group} cho {name}",
         "option_max": "Chọn tối đa {max} mục trong {group} cho {name}",
@@ -96,7 +97,12 @@
         "options_max": "Mỗi nhóm tối đa {max} lựa chọn",
         "extra_price_max": "Giá cộng thêm của lựa chọn vượt mức cho phép",
         "option_name_taken": "Có 2 lựa chọn trùng tên",
-        "group_in_use": "Hãy gỡ nhóm này khỏi các món trước"
+        "group_in_use": "Hãy gỡ nhóm này khỏi các món trước",
+        "voucher_in_use": "Voucher này đang dùng cho một đơn khác. Hãy trả không dùng voucher hoặc chọn voucher khác.",
+        "voucher_phone_required": "Thêm số điện thoại để dùng voucher.",
+        "voucher_phone_used": "Số điện thoại này đã dùng voucher ở một tài khoản khác.",
+        "voucher_phone_limit": "Tài khoản này đã dùng voucher với số điện thoại tối đa cho phép.",
+        "voucher_not_applicable": "Không dùng được voucher cho đơn này."
     },
     "breadcrumbs": {
         "cart_page": "Giỏ hàng",
@@ -112,7 +118,8 @@
         "change_password_page": "Đổi mật khẩu",
         "forgot_password_page": "Quên mật khẩu",
         "reset_password_page": "Mật khẩu mới",
-        "orders_page": "Đơn hàng của tôi"
+        "orders_page": "Đơn hàng của tôi",
+        "vouchers_page": "Voucher của tôi"
     },
     "common": {
         "duration_minutes": "{m} phút",
@@ -218,14 +225,7 @@
         },
         "section_featured_dishes": {
             "title": "Món nổi bật",
-            "button_label_view_store": "Xem cửa hàng"
-        },
-        "section_zen_promo": {
-            "title": "Massage tận nơi",
-            "subtitle": "Chuyên viên đã chứng nhận — phục vụ tại nhà, văn phòng, khách sạn",
-            "pill_title": "Massage tại nhà",
-            "pill_cta": "Đặt ngay →",
-            "dismiss_aria": "Đóng quảng cáo Zen"
+            "button_see_all": "Xem tất cả ({n})"
         },
         "section_promo": {
             "dismiss_aria": "Đóng quảng cáo"
@@ -361,7 +361,16 @@
         "empty_button": "Xem người bán",
         "note_label": "Ghi chú",
         "note_placeholder": "Dị ứng, độ cay, mã cổng...",
-        "choose_again": "Chọn lại"
+        "choose_again": "Chọn lại",
+        "voucher": {
+            "label": "Voucher",
+            "note_dishes_only": "Voucher chỉ trừ tiền món, không trừ phí giao. {amount} của voucher này sẽ không được dùng.",
+            "note_unused": "{amount} của voucher này sẽ không được dùng: VNPay cần một khoản trả tối thiểu.",
+            "picker_title": "Voucher Paskulitan",
+            "hint_choose": "Chọn voucher",
+            "discount_line": "Giảm {amount} cho đơn này",
+            "button_confirm": "Đồng ý"
+        }
     },
     "checkout_page": {
         "section_cart_review": {
@@ -396,7 +405,8 @@
         "seller_badge": "Người bán",
         "info_email": "Email",
         "info_phone": "Số điện thoại",
-        "info_language": "Ngôn ngữ"
+        "info_language": "Ngôn ngữ",
+        "menu_label_vouchers": "Voucher của tôi"
     },
     "edit_profile_page": {
         "label_name": "Họ và tên",
@@ -513,7 +523,7 @@
         "status_title_delivery_failed": "Chưa giao được, quán đang xử lý",
         "status_subtext_awaiting_payment": "Hoàn tất thanh toán để gửi đơn đến người bán.",
         "status_subtext_pending": "Đơn hàng đã gửi. Người bán sẽ xác nhận sớm.",
-        "status_subtext_pending_by": "Quán sẽ xác nhận trước {time}. Nếu không, đơn tự huỷ và hoàn tiền.",
+        "status_subtext_pending_by": "Quán sẽ xác nhận trước {time}.\nNếu không, đơn tự huỷ và hoàn tiền.",
         "status_subtext_pending_closed": "Quán đang đóng cửa. Thời gian để quán xác nhận bắt đầu khi quán mở cửa.",
         "status_subtext_confirmed": "Người bán đang chuẩn bị đơn hàng.",
         "status_subtext_scheduled": "Người bán sẽ bắt đầu chuẩn bị từ {date}.",
@@ -549,7 +559,10 @@
         "error_payment_failed": "Thanh toán thất bại. Vui lòng thử lại.",
         "error_cancel_failed": "Hủy đơn thất bại",
         "refund_pending": "Hoàn tiền đang xử lý",
-        "refund_processed": "Đã hoàn tiền"
+        "refund_processed": "Đã hoàn tiền",
+        "label_voucher": "Voucher",
+        "voucher_back": "Voucher đã về lại Voucher của tôi.",
+        "voucher_expired": "Voucher đã hết hạn ngày {date}."
     },
     "order_review": {
         "title": "Đánh giá đơn hàng",
@@ -630,6 +643,9 @@
     },
     "seller_home": {
         "push_reminder": "Bật thông báo để không lỡ đơn",
+        "studio_new": "MỚI",
+        "studio_sub": "Ảnh và bài đăng AI cho người bán",
+        "studio_open_failed": "Không mở được {name}, thử lại",
         "not_available": "Chưa có",
         "deadline_auto_cancel": "Tự hủy sau {wait} nếu chưa nhận",
         "deadline_auto_cancel_now": "Sắp tự hủy",
@@ -813,13 +829,13 @@
         "promote_share": "Chia sẻ",
         "promote_download": "Tải QR",
         "section_title_earnings": "Thu nhập",
-        "earnings_awaiting": "Chờ chi trả",
+        "earnings_awaiting": "Chờ chuyển khoản",
         "earnings_awaiting_deducted": "Khoản trừ −{amount}",
         "earnings_deductions_carry": "Khoản trừ chuyển kỳ sau {amount}",
         "earnings_received": "Đã nhận ({n} kỳ gần nhất)",
         "earnings_split": "Tiền món {food} · Hoa hồng −{commission} · VAT −{vat}",
-        "earnings_state_pending": "Chờ chi trả",
-        "earnings_state_pending_on": "Chờ chi trả · dự kiến {date}",
+        "earnings_state_pending": "Chờ chuyển khoản",
+        "earnings_state_pending_on": "Chờ chuyển khoản · dự kiến {date}",
         "earnings_state_processing": "Đã vào kỳ chi trả",
         "earnings_state_paid_out": "Đã chi",
         "earnings_state_held": "Tạm giữ",
@@ -1360,6 +1376,7 @@
         "banner_missing": "Còn thiếu: {items}",
         "banner_action": "Hoàn thiện ngay",
         "banner_toggle": "Hiện hoặc ẩn",
+        "step_title": "{n}/{total} · {title}",
         "group_identity": "thông tin giấy tờ",
         "group_id_document": "ảnh hộ chiếu",
         "group_tax": "thuế",
@@ -1368,7 +1385,8 @@
         "group_pickup_address": "địa chỉ lấy hàng",
         "group_agreement": "hợp đồng người bán",
         "group_contact": "Liên hệ và địa chỉ lấy hàng",
-        "form_hint": "Điền các mục còn thiếu. SariKo giữ kín giấy tờ và tài khoản ngân hàng của bạn.",
+        "form_hint": "Điền đủ mọi mục bên dưới rồi bấm Lưu: thiếu một mục thì chưa lưu gì. SariKo giữ kín giấy tờ và tài khoản ngân hàng của bạn.",
+        "check_red": "Chưa lưu. Xem ô báo đỏ.",
         "all_done": "Hồ sơ người bán đã đủ.",
         "label_id_expiry": "Giấy tờ có giá trị đến",
         "hint_passport_validity": "Hộ chiếu phải còn hạn ít nhất {months} tháng nữa.",
@@ -1382,12 +1400,55 @@
         "error_id_number": "Số CCCD gồm 12 chữ số",
         "error_id_expired": "Giấy tờ này đã hết hạn",
         "error_id_expiring": "Hộ chiếu phải còn hạn ít nhất {months} tháng nữa",
-        "error_bank_holder": "Tài khoản phải đứng tên chính bạn, như họ tên ở trên",
         "error_agree": "Đánh dấu đủ ba ô",
         "error_outdated": "Hợp đồng người bán vừa cập nhật. Tải lại trang và ký lại.",
         "error_missing_group": "Vui lòng điền thêm: {items}",
         "error_location": "Chọn địa chỉ lấy hàng trên bản đồ",
-        "error_save": "Không lưu được. Kiểm tra kết nối rồi thử lại."
+        "error_save": "Không lưu được. Kiểm tra kết nối rồi thử lại.",
+        "edit_hint": "Sửa ô cần đổi rồi bấm Lưu. Sariko kiểm tra trước khi áp dụng.",
+        "review_title": "Thay đổi cần duyệt",
+        "review_fields": "Sariko kiểm tra trước khi áp dụng: {fields}.",
+        "review_bank": "Trong lúc chờ, tiền vẫn chuyển vào tài khoản cũ.",
+        "review_days": "Thường xong trong {n} ngày làm việc.",
+        "review_back": "Quay lại",
+        "review_send": "Gửi để duyệt",
+        "request_sent": "Đã gửi, chờ duyệt",
+        "request_pending": "Chờ duyệt",
+        "request_rejected": "Không được duyệt: {reason}",
+        "request_title": "Thay đổi chờ duyệt",
+        "request_other_pending": "Bạn đang có 1 yêu cầu chờ duyệt. Huỷ yêu cầu đó rồi gửi lại.",
+        "request_sent_at": "Gửi lúc {time}",
+        "request_photo_missing": "Thiếu ảnh hộ chiếu mới",
+        "request_add_photo": "Tải ảnh",
+        "request_cancel": "Huỷ yêu cầu",
+        "request_keep": "Giữ yêu cầu",
+        "request_cancelled": "Đã huỷ yêu cầu",
+        "error_request_pending": "Bạn đang có 1 yêu cầu chờ duyệt.",
+        "error_too_many_requests": "Hôm nay bạn đã gửi đủ {limit} yêu cầu. Thử lại ngày mai.",
+        "error_nothing_to_save": "Bạn chưa đổi ô nào.",
+        "error_id_document_required": "Đổi họ tên hoặc hộ chiếu cần ảnh hộ chiếu mới.",
+        "error_not_pending": "Yêu cầu đã được xử lý, tải lại trang.",
+        "field_full_name": "Họ tên",
+        "field_date_of_birth": "Ngày sinh",
+        "field_nationality": "Quốc tịch",
+        "field_id_type": "Loại giấy tờ",
+        "field_id_expiry_date": "Hạn giấy tờ",
+        "field_residential_address": "Địa chỉ cư trú",
+        "field_email": "Email",
+        "field_tax_resident": "Cư trú thuế",
+        "field_tax_code": "Mã số thuế",
+        "field_bank_name": "Ngân hàng",
+        "field_bank_account_number": "Số tài khoản",
+        "field_bank_account_holder": "Chủ tài khoản",
+        "review_tax": "Trong lúc chờ, thuế vẫn tính theo thông tin cũ.",
+        "request_new_number": "Số mới {masked}",
+        "request_close": "Đóng",
+        "field_passport_photo": "Ảnh hộ chiếu",
+        "request_photo_count": "{n} ảnh",
+        "request_cancel_title": "Huỷ yêu cầu",
+        "request_cancel_text": "Thông tin đang dùng giữ nguyên.",
+        "field_id_number_passport": "Số hộ chiếu",
+        "field_id_number_cccd": "Số CCCD"
     },
     "seller_hours": {
         "page_title": "Giờ mở cửa",
@@ -1492,5 +1553,73 @@
             "admin_cancel": "Sariko đã huỷ đơn",
             "payment_timeout": "Khách không thanh toán kịp"
         }
+    },
+    "paskulitan_page": {
+        "event_name": "Paskulitan 2026",
+        "credits_heading": "{amount} credit SariKo",
+        "offer_vouchers": "{count} voucher, mỗi voucher {voucher}",
+        "offer_per_order": "Mỗi đơn dùng 1 voucher",
+        "offer_any_seller": "Dùng ở mọi quán trên SariKo",
+        "voucher_dates": "Dùng được từ {from} đến {until}",
+        "wallet_desc": "Đăng ký xong là có voucher ngay trong Voucher của tôi.",
+        "button_get_credits": "Nhận credit",
+        "sign_in_prompt": "Đã có tài khoản SariKo?",
+        "link_sign_in": "Đăng nhập",
+        "signed_in_as": "Đang đăng nhập: {email}",
+        "done_heading": "Đăng ký hoàn tất",
+        "done_vouchers": "{count} voucher, mỗi voucher {voucher}, đã có trong Voucher của tôi",
+        "done_account": "Tài khoản SariKo của bạn dùng được ngay",
+        "button_browse": "Xem món",
+        "button_register_another": "Đăng ký cho người khác",
+        "off_heading": "Hiện không nhận đăng ký",
+        "off_desc": "Bạn vẫn đặt món ở các quán SariKo được.",
+        "full_heading": "Hết suất",
+        "full_desc": "Bạn vẫn đặt món ở các quán SariKo được.",
+        "error_already_registered": "Email này đã đăng ký nhận credit rồi.",
+        "error_email_taken": "Email này đã có tài khoản SariKo. Đăng nhập để nhận credit.",
+        "error_email_invalid": "Kiểm tra lại địa chỉ email.",
+        "error_captcha": "Thử lại bước kiểm tra nhé.",
+        "error_network": "Không kết nối được. Thử lại nhé.",
+        "error_generic": "Có lỗi xảy ra. Thử lại nhé.",
+        "error_load": "Không tải được trang. Thử lại nhé."
+    },
+    "voucher_wallet": {
+        "state_not_yet": "Từ {date}",
+        "state_ready": "Dùng được",
+        "state_on_hold": "Đang giữ cho đơn {code}",
+        "state_used": "Đã dùng cho đơn {code}",
+        "state_expired": "Hết hạn: {date}",
+        "error_load": "Không tải được voucher.",
+        "empty_heading": "Chưa có voucher",
+        "empty_hint": "Voucher từ các sự kiện của SariKo sẽ hiện ở đây.",
+        "badge_expires": "HSD: {date}"
+    },
+    "voucher_activate": {
+        "start_heading": "Credit Paskulitan",
+        "start_text": "Bấm nút bên dưới để thêm voucher vào tài khoản SariKo của bạn.",
+        "button_activate": "Kích hoạt credit",
+        "done_heading": "Credit SariKo của bạn",
+        "done_text": "Đã kích hoạt cho {email}. Voucher nằm trong Voucher của tôi.",
+        "button_browse": "Xem món",
+        "invalid_heading": "Link không hợp lệ",
+        "invalid_text": "Link này không dùng được. Nếu link lấy từ thư SariKo, hãy liên hệ hỗ trợ.",
+        "button_support": "Liên hệ hỗ trợ",
+        "error_network": "Không kết nối được SariKo. Kiểm tra mạng rồi thử lại."
+    },
+    "promo_push": {
+        "section_title": "Thông báo",
+        "order_updates_label": "Cập nhật đơn hàng",
+        "promo_label": "Sự kiện và khuyến mãi",
+        "consent_text": "Gửi cho tôi thông báo về sự kiện và khuyến mãi của SariKo. Tôi có thể tắt bất cứ lúc nào trong tài khoản.",
+        "device_off_hint": "Bật thông báo trên thiết bị này để nhận.",
+        "invite_heading": "Nhận tin sự kiện SariKo",
+        "button_turn_on": "Bật",
+        "button_not_now": "Để sau",
+        "toast_on": "Đã bật",
+        "toast_blocked": "Thông báo của SariKo đang bị chặn trong cài đặt trình duyệt.",
+        "toast_iphone": "Trên iPhone, hãy thêm SariKo vào Màn hình chính trước, rồi bật lại.",
+        "toast_unsupported": "Trình duyệt này không nhận được thông báo.",
+        "toast_too_often": "Bạn đã đổi quá nhiều lần hôm nay. Thử lại ngày mai.",
+        "toast_failed": "Chưa lưu được. Vui lòng thử lại."
     }
 }

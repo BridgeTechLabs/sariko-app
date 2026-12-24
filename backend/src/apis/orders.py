@@ -12,9 +12,10 @@ from fastapi import (
 
 from apis.complaints import complaints_for_order
 from apis.deliveries import quote_trip
+from apis.vouchers import apply_voucher, cancelled_voucher
 from core.auth import verify_token
 from core.phone import to_e164_vn
-from core.store_hours import VN_TZ, confirm_deadline, is_open_now
+from core.store_hours import VN_TZ
 from dao.dao_admin_config import DAOAdminConfig
 from dao.dao_carts import DAOCarts
 from dao.dao_cart_items import DAOCartItems
@@ -23,7 +24,7 @@ from dao.dao_order_items import DAOOrderItems
 from dao.dao_seller_profiles import DAOSellerProfiles
 from schemas import Schema
 from services import push_service
-from services.order_expiry import confirm_window
+from services.order_expiry import confirm_window, order_deadline, preorder_window
 from services.lalamove_service import get_lalamove_service
 from utils.pricing import chosen_options, dish_groups, options_sold_out, order_amounts
 from utils.stock import min_qty, stock_error, stock_sold_out
@@ -96,6 +97,9 @@ def option_problem(cart_item: dict):
     choose again (400). The row's option_ids are already de-duplicated (add_cart_item)."""
     food = cart_item["food_items"]
     dish = food.get("name")
+    # A row added before the dish got its price options would be charged food_items.price (T241)
+    if food.get("food_item_variants") and not cart_item.get("variant_id"):
+        return {"code": "variant_required", "message": f"Choose a price option for {dish} again.", "name": dish}
     if options_sold_out(food):
         return {"code": "options_sold_out", "message": f"Sold out: {dish}", "name": dish}
     chosen = chosen_options(cart_item)
@@ -156,6 +160,22 @@ def appointment_error(cart_items: list, appointment, now: datetime):
     if when < now + timedelta(days=days) - APPOINTMENT_GRACE:
         return {"code": "appointment_too_early", "message": f"Pre-order dishes need at least {days} day(s)", "days": days}
     return None
+
+
+# How far ahead of the server clock a buyer's phone may be when it notes the tap on a post link: clock drift, not a business rule
+REF_CLOCK_SKEW_MS = 5 * 60 * 1000
+
+
+def order_ref(request, seller_info: dict, now: datetime) -> dict:
+    """{ref_code, ref_source} when the buyer opened an AI Studio post of this store within attribution_window_days,
+    else {} (docs/dev/20261123-studio-integration QĐ-1). Never an error: a ref that does not fit is dropped."""
+    if not request.ref_code or request.ref_at is None or request.ref_slug != seller_info["slug"]:
+        return {}
+    age_ms = now.timestamp() * 1000 - request.ref_at
+    days = DAOAdminConfig().get_positive_int("attribution_window_days", 7)
+    if not -REF_CLOCK_SKEW_MS <= age_ms <= days * 86_400_000:
+        return {}
+    return {"ref_code": request.ref_code, "ref_source": request.ref_source}
 
 
 @router.post("")
@@ -281,25 +301,38 @@ def create_order(request: Schema.RequestCreateOrder, user=Depends(verify_token))
     commission_rate = seller_info["commission_rate"]
     vat_rate = DAOAdminConfig().get_tax_rate("vat_rate")
     amounts = order_amounts(cart_items, commission_rate, vat_rate, delivery_fee)
+    voucher = {}
+    if request.voucher_id:   # commission / VAT / payout stay on the full subtotal (QĐ-V8); only what VNPay takes drops
+        voucher = apply_voucher(str(request.voucher_id), user_id, seller_info, amounts["subtotal"], delivery_fee,
+                                receiver.get("receiver_phone"))
+        amounts["total_amount"] -= voucher["discount_amount"]
 
-    # 4. Create order (include delivery fields if present)
-    order = dao_orders.create_order(
-        user_id=user_id,
-        seller_id=cart["seller_id"],
-        seller_user_id=seller_info["user_id"],
-        commission_rate=commission_rate,
-        vat_rate=vat_rate,
-        **amounts,
-        delivery_method=request.delivery_method,
-        delivery_address=request.delivery_address,
-        note=request.note,
-        delivery_lat=request.delivery_lat,
-        delivery_lon=request.delivery_lon,
-        delivery_fee=delivery_fee,
-        quotation_id=quotation_id,
-        delivery_appointment=appointment,
-        **receiver,
-    )
+    # 4. Create order (include delivery fields if present). Voucher, discount and total go in this one insert (D1).
+    try:
+        order = dao_orders.create_order(
+            user_id=user_id,
+            seller_id=cart["seller_id"],
+            seller_user_id=seller_info["user_id"],
+            commission_rate=commission_rate,
+            vat_rate=vat_rate,
+            **amounts,
+            delivery_method=request.delivery_method,
+            delivery_address=request.delivery_address,
+            note=request.note,
+            delivery_lat=request.delivery_lat,
+            delivery_lon=request.delivery_lon,
+            delivery_fee=delivery_fee,
+            quotation_id=quotation_id,
+            delivery_appointment=appointment,
+            **receiver,
+            **order_ref(request, seller_info, datetime.now(timezone.utc)),
+            **voucher,
+        )
+    except Exception as e:   # another order not cancelled holds this voucher (2 tabs, a retry): no order is made
+        if voucher and "orders_voucher_live" in str(e):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={
+                "code": "voucher_in_use", "message": "This voucher is already used on another order"})
+        raise
 
     if not order:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create order")
@@ -367,17 +400,13 @@ def cancel_before(order: dict):
 
 def confirm_by(order: dict):
     """A paid order the seller has not accepted: when it auto-cancels, as the seller sees it (_with_deadlines).
-    None while the store is closed, that clock is paused. The store's hours are read here and not sent on."""
-    seller = order.get("seller_profiles") or {}
-    hours, opened_at = seller.pop("weekly_hours", None), seller.pop("opened_at", None)
-    switch = seller.pop("is_open", None)
+    None for a same-day order while the store is closed. The store's hours are read here and not sent on."""
+    profile = order.get("seller_profiles") or {}
+    seller = {k: profile.pop(k, None) for k in ("is_open", "weekly_hours", "opened_at")}
     if order["status"] != "pending" or order.get("payment_status") != "paid" or not order.get("paid_at"):
         return None
-    now = datetime.now(timezone.utc)
-    if not is_open_now(switch, hours, now, order["seller_id"]):
-        return None
-    return confirm_deadline(_ts(order["paid_at"]), hours, _ts(opened_at) if opened_at else None, now, confirm_window(),
-                            order["seller_id"])
+    return order_deadline(order, seller | {"id": order["seller_id"]}, datetime.now(timezone.utc),
+                          confirm_window(), preorder_window())
 
 
 @router.get("/{order_id}")
@@ -396,6 +425,7 @@ def get_order_detail(order_id: str, user=Depends(verify_token)):
     confirm = confirm_by(order)
     order["confirm_by"] = confirm.isoformat() if confirm else None   # A29
     order |= complaints_for_order(order, user["id"], "buyer")   # T35
+    order |= cancelled_voucher(order)
     return {"success": True, "order": order}
 
 

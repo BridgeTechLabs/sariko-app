@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth/authStore'
 import { apiLaunch } from '@/apis/launch/apiLaunch'
+import { apiPaskulitan } from '@/apis/paskulitan/apiPaskulitan'
+import { saveStudioRef } from '@/utils/studioRef'
 
 let _bootstrapped = false
 
@@ -60,6 +62,18 @@ const routes = [
         path: '/join',
         name: 'join',
         component: () => import('@/pages/JoinPage.vue'),
+    },
+    {
+        // Paskulitan 2026 credit sign-up (QR at the party). Not guestOnly: a signed-in guest gets the place in one tap.
+        path: '/paskulitan',
+        name: 'paskulitan',
+        component: () => import('@/pages/PaskulitanPage.vue'),
+    },
+    {
+        // The link in the Paskulitan email (#<token>). No sign-in: the token alone says whose vouchers to open.
+        path: '/vouchers/activate',
+        name: 'voucher-activate',
+        component: () => import('@/pages/VoucherActivatePage.vue'),
     },
     {
         path: '/sellers',
@@ -239,6 +253,12 @@ const routes = [
         meta: { requiresAuth: true }
     },
     {
+        path: '/account/vouchers',
+        name: 'account-vouchers',
+        component: () => import('@/pages/VouchersPage.vue'),
+        meta: { requiresAuth: true }
+    },
+    {
         path: '/account/change-password',
         name: 'account-change-password',
         component: () => import('@/pages/ChangePasswordPage.vue'),
@@ -344,6 +364,8 @@ export const router = createRouter({
 router.beforeEach(async (to) => {
     const authStore = useAuthStore()
 
+    if (to.name === 'seller') saveStudioRef(to.params.slugName, to.query)
+
     if (!_bootstrapped) {
         await authStore.bootstrap()
         _bootstrapped = true
@@ -353,6 +375,13 @@ router.beforeEach(async (to) => {
 
     if (to.meta.requiresAuth && !isLoggedIn) {
         return { name: 'signin', query: { redirect: to.fullPath } }
+    }
+
+    // Paskulitan night: the QR / link points to /signup; while the sign-up page is open (state "open" = switch On and places
+    // left: the one switch, no dates here) it lands on /paskulitan, signed in or not. Any error keeps the normal sign-up.
+    if (to.name === 'signup') {
+        const state = await apiPaskulitan.getStatus().then((s) => s.state, () => null)
+        if (state === 'open') return { name: 'paskulitan', query: to.query }
     }
 
     if (to.meta.guestOnly && isLoggedIn) {

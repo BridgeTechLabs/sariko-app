@@ -48,7 +48,7 @@ export default {
 </template>
 
 <style lang="scss" scoped>
-// Neutral cards like the admin dashboard on phones: one-line label, the number shrinks with the screen.
+// Compact neutral cards: sales on one line (label left, amount right); counts centred, the label above the number.
 .stats-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -60,14 +60,20 @@ export default {
     background-color: var(--bg-surface-2);
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 12px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    align-items: center;
+    gap: 4px;
     min-width: 0;
 }
 
-.stat-card--sales { grid-column: 1 / -1; }
+.stat-card--sales {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 8px;
+}
 
 .stat-label {
     font-size: 12px;
@@ -76,14 +82,16 @@ export default {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    min-width: 0;
 }
 
 .stat-value {
-    font-size: clamp(18px, 6vw, 24px);
+    font-size: 20px;
     font-weight: 700;
     color: var(--text-primary);
     line-height: 1.2;
+    white-space: nowrap;
 }
 
-.stat-card--sales .stat-value { font-size: clamp(22px, 8vw, 28px); }
+.stat-card--sales .stat-value { font-size: 22px; }
 </style>

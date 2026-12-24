@@ -58,6 +58,11 @@ export default {}
     flex: 1;
 }
 
+/* Quasar sizes the scroll content to what it holds: hold it to the screen so the cards shrink (store name ellipsis) (BUGS #47) */
+.orders-list-section :deep(.q-scrollarea__content) {
+    width: 100%;
+}
+
 .orders-list-content {
     padding: 0px 20px;
     padding-bottom: var(--bottom-nav-height, 80px);

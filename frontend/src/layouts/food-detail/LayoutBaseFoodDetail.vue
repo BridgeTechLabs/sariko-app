@@ -67,4 +67,9 @@
     background-color: rgba(59, 59, 59, 0.5);
     background-color: var(--bg-surface);
 }
+
+/* Quasar sizes the scroll content to what it holds: hold it to the screen so long words cannot widen it (BUGS #47 scan) */
+.scroll-area :deep(.q-scrollarea__content) {
+    width: 100%;
+}
 </style>

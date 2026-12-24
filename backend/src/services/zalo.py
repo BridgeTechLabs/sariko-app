@@ -66,7 +66,10 @@ def new_order_text(order: dict) -> str:
     when = order.get("delivery_appointment")
     when = f"Scheduled {datetime.fromisoformat(when).astimezone(VN_TZ):%d/%m %H:%M}" if when else "Deliver now"
     url = link(f"/orders?open={order['id']}")
-    return f"🛒 New order #{order['id'][:8].upper()} · {store} · {vnd(order['total_amount'])} · {when}\n{url}"
+    paid = vnd(order['total_amount'])
+    if Decimal(str(order.get("discount_amount") or 0)):   # what the buyer paid, and the voucher SariKo covers
+        paid += f" (voucher -{vnd(order['discount_amount'])})"
+    return f"🛒 New order #{order['id'][:8].upper()} · {store} · {paid} · {when}\n{url}"
 
 
 def refund_not_created_text(order_id: str, reason: str) -> str:

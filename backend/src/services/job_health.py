@@ -32,6 +32,7 @@ NAMES = {
     "payment_reconcile": "VNPay payment check",
     "api_metrics": "API response-time recording",
     "allingo_wallet": "AllinGo wallet check",
+    "paskulitan_vouchers": "Paskulitan voucher alert",
 }
 DEFAULT_ALERT_FAILURES = 3
 TICK_SECONDS = 120   # longest wait between control reads; not a business parameter

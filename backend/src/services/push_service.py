@@ -155,6 +155,19 @@ MESSAGES = {
         "en": ("Delivery company refused our account", "No rider can be booked. Check the AllinGo account."),
         "vi": ("Hãng giao hàng từ chối tài khoản", "Chưa đặt được xe. Hãy kiểm tra tài khoản AllinGo."),
     },
+    # docs/dev/20261215-seller-kyc-edit QĐ-1b.12: store + group names only, never the values (the Zalo group is the whole team)
+    "admin_kyc_change_request": {
+        "en": ("Profile change to review", "{store}: {groups}"),
+        "vi": ("Thay đổi hồ sơ chờ duyệt", "{store}: {groups}"),
+    },
+    "seller_kyc_change_approved": {
+        "en": ("Profile change approved", "Your new details are now in use. Tap to see them."),
+        "vi": ("Thay đổi hồ sơ đã được duyệt", "Thông tin mới đã được áp dụng. Nhấn để xem."),
+    },
+    "seller_kyc_change_rejected": {
+        "en": ("Profile change not approved", "Tap to see why."),
+        "vi": ("Thay đổi hồ sơ không được duyệt", "Nhấn để xem lý do."),
+    },
     "admin_delivery_wallet_low": {
         "en": ("Delivery wallet running low", "AllinGo wallet: {balance} (alert below {threshold}). Top up before trips start failing."),
         "vi": ("Ví giao hàng sắp hết tiền", "Ví AllinGo còn {balance} (báo khi dưới {threshold}). Hãy nạp tiền trước khi đặt xe bị lỗi."),
@@ -169,8 +182,26 @@ ZALO_ADMIN = {
     "admin_delivery_lost": ("ops", "📦 Order #{code}: food lost, damaged or sent back after pickup. Contact the buyer and the seller."),
     "admin_delivery_wallet_empty": ("ops", "💸 Delivery wallet is empty: no rider booked for order #{code}. Top up the wallet."),
     "admin_delivery_provider_blocked": ("ops", "⛔ Delivery company refused our account: no rider can be booked. Check the AllinGo account."),
+    "admin_kyc_change_request": ("ops", "🪪 {store} sent a profile change for review: {groups}"),
     "admin_delivery_wallet_low": ("ops", "🪫 AllinGo wallet low: {balance} (alert below {threshold}). Top up before trips start failing."),
 }
+
+# Groups of a seller change request (apis/seller_profile_completion.py REQUEST_GROUPS), as {groups}.
+KYC_GROUPS = {
+    "identity": {"en": "ID details", "vi": "giấy tờ"},
+    "tax": {"en": "tax", "vi": "thuế"},
+    "bank": {"en": "bank account", "vi": "tài khoản ngân hàng"},
+}
+
+
+def _words(fields: dict, lang: str) -> dict:
+    """{category} / {groups} in words of lang."""
+    if "category" in fields:
+        fields = {**fields, "category": COMPLAINT_CATEGORIES.get(fields["category"], {}).get(lang, fields["category"])}
+    if "groups" in fields:
+        fields = {**fields, "groups": ", ".join(KYC_GROUPS[g][lang] for g in fields["groups"])}
+    return fields
+
 
 # Complaint types (apis/complaints.py CATEGORIES), same words as the app's complaint form.
 COMPLAINT_CATEGORIES = {
@@ -293,15 +324,18 @@ def notify_admin_cancelled(order: dict, was_done: bool, charged: bool):
     _send_async(order.get("seller_user_id"), event, f"/seller/orders/{order['id']}", code=code)
 
 
+def notify_seller_kyc_change(seller_user_id, approved: bool):
+    """Seller side: an admin approved / rejected its change request (the reason is on the profile page, not here)."""
+    _send_async(seller_user_id, "seller_kyc_change_approved" if approved else "seller_kyc_change_rejected", "/seller/me/profile")
+
+
 def notify_admins(event: str, url: str, **fields):
     """Admin panel: every admin-app subscription gets it (no admin roles), and the team's Zalo group.
     url is an admin-panel path."""
     try:
         if event in ZALO_ADMIN:
             kind, text = ZALO_ADMIN[event]
-            f = {**fields, "code": str(fields.get("code", "")).upper()}
-            if "category" in f:
-                f["category"] = COMPLAINT_CATEGORIES.get(f["category"], {}).get("en", f["category"])
+            f = _words({**fields, "code": str(fields.get("code", "")).upper()}, "en")
             zalo.send(kind, f"{text.format(**f)}\n{zalo.link(url)}")
     except Exception as e:
         logger.error(f"[Zalo] {event} message skipped: {type(e).__name__}")
@@ -340,8 +374,7 @@ def _send(user_id: str, event: str, url: str, fields: dict):
 
 def _message(event: str, lang: str, fields: dict):
     title, body = MESSAGES[event][lang]
-    if "category" in fields:
-        fields = {**fields, "category": COMPLAINT_CATEGORIES.get(fields["category"], {}).get(lang, fields["category"])}
+    fields = _words(fields, lang)
     return title.format(**fields), body.format(**fields)
 
 

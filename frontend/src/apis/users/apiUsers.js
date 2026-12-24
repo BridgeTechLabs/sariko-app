@@ -22,6 +22,17 @@ export const apiUsers = {
         return response.data
     },
 
+    getPromoPush: async () => {
+        const response = await apiClient.get('/v1/users/me/promo-push')
+        return response.data
+    },
+
+    // { on, locale: 'en-PH' | 'vi', source }: the server keeps the consent sentence
+    setPromoPush: async (body) => {
+        const response = await apiClient.put('/v1/users/me/promo-push', body)
+        return response.data
+    },
+
 }
 
 export default apiUsers

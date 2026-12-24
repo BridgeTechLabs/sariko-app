@@ -87,6 +87,7 @@
         "dish_photo_missing": "Some dishes have no photo.",
         "options_sold_out": "Sold out: {name}",
         "option_unknown": "Some choices for {name} are no longer offered. Please choose again.",
+        "variant_required": "Choose a price option for {name} again.",
         "option_unavailable": "{option} is no longer available. Please choose again.",
         "option_required": "Choose an option in {group} for {name}",
         "option_max": "Choose at most {max} in {group} for {name}",
@@ -96,7 +97,12 @@
         "options_max": "At most {max} option in one group | At most {max} options in one group",
         "extra_price_max": "An option's extra price is above the limit",
         "option_name_taken": "Two options have the same name",
-        "group_in_use": "Remove this group from its dishes first"
+        "group_in_use": "Remove this group from its dishes first",
+        "voucher_in_use": "This voucher is already used on another order. Pay without it or pick another one.",
+        "voucher_phone_required": "Add a phone number to use a voucher.",
+        "voucher_phone_used": "This phone number already used vouchers on another account.",
+        "voucher_phone_limit": "This account has already used vouchers with the most phone numbers allowed.",
+        "voucher_not_applicable": "This voucher can't be used on this order."
     },
     "breadcrumbs": {
         "cart_page": "Cart",
@@ -112,7 +118,8 @@
         "change_password_page": "Change Password",
         "forgot_password_page": "Forgot Password",
         "reset_password_page": "New Password",
-        "orders_page": "My Orders"
+        "orders_page": "My Orders",
+        "vouchers_page": "My vouchers"
     },
     "common": {
         "duration_minutes": "{m} min",
@@ -218,14 +225,7 @@
         },
         "section_featured_dishes": {
             "title": "Featured Dishes",
-            "button_label_view_store": "View store"
-        },
-        "section_zen_promo": {
-            "title": "Massage at your doorstep",
-            "subtitle": "Certified therapists, delivered to home, office or hotel",
-            "pill_title": "Massage at home",
-            "pill_cta": "Book now →",
-            "dismiss_aria": "Dismiss Zen promotion"
+            "button_see_all": "See all ({n})"
         },
         "section_promo": {
             "dismiss_aria": "Dismiss promotions"
@@ -258,7 +258,7 @@
             "label_portions_left": "{n} left",
             "label_item_instant": "Same-day",
             "lable_item_pre_order": "Pre-order",
-            "lable_item_pre_order_unit_day": "days"
+            "lable_item_pre_order_unit_day": "day | days"
         },
         "section_coming_soon": {
             "title": "Coming soon",
@@ -361,7 +361,16 @@
         "empty_button": "Browse Sellers",
         "note_label": "Note",
         "note_placeholder": "Allergies, spice level, gate code...",
-        "choose_again": "Choose again"
+        "choose_again": "Choose again",
+        "voucher": {
+            "label": "Voucher",
+            "note_dishes_only": "Vouchers cover dishes only, not delivery. {amount} of this voucher will not be used.",
+            "note_unused": "{amount} of this voucher will not be used: VNPay needs a small minimum payment.",
+            "picker_title": "Paskulitan vouchers",
+            "hint_choose": "Select a voucher",
+            "discount_line": "{amount} off this order",
+            "button_confirm": "OK"
+        }
     },
     "checkout_page": {
         "section_cart_review": {
@@ -396,7 +405,8 @@
         "seller_badge": "Seller",
         "info_email": "Email",
         "info_phone": "Phone",
-        "info_language": "Language"
+        "info_language": "Language",
+        "menu_label_vouchers": "My vouchers"
     },
     "edit_profile_page": {
         "label_name": "Full name",
@@ -513,7 +523,7 @@
         "status_title_delivery_failed": "Delivery failed - the seller is handling it",
         "status_subtext_awaiting_payment": "Complete your payment to send this order to the seller.",
         "status_subtext_pending": "Your order has been sent. The seller will confirm shortly.",
-        "status_subtext_pending_by": "The seller will confirm by {time}. If not, the order is cancelled and refunded.",
+        "status_subtext_pending_by": "The seller will confirm by {time}.\nIf not, the order is cancelled and refunded.",
         "status_subtext_pending_closed": "The store is closed now. The seller's time to confirm starts when it opens.",
         "status_subtext_confirmed": "The seller is preparing your order.",
         "status_subtext_scheduled": "The seller will start preparing on {date}.",
@@ -549,7 +559,10 @@
         "error_payment_failed": "Payment failed. Please try again.",
         "error_cancel_failed": "Failed to cancel order",
         "refund_pending": "Refund Processing",
-        "refund_processed": "Refund Completed"
+        "refund_processed": "Refund Completed",
+        "label_voucher": "Voucher",
+        "voucher_back": "Your voucher is back in My vouchers.",
+        "voucher_expired": "Your voucher expired on {date}."
     },
     "order_review": {
         "title": "Rate Your Order",
@@ -630,6 +643,9 @@
     },
     "seller_home": {
         "push_reminder": "Turn on notifications so you don't miss orders",
+        "studio_new": "NEW",
+        "studio_sub": "AI photos and captions for sellers",
+        "studio_open_failed": "Couldn't open {name}, try again",
         "not_available": "N/A",
         "deadline_auto_cancel": "Auto-cancels in {wait} if not accepted",
         "deadline_auto_cancel_now": "About to auto-cancel",
@@ -810,13 +826,13 @@
         "promote_share": "Share",
         "promote_download": "Save QR",
         "section_title_earnings": "Earnings",
-        "earnings_awaiting": "Awaiting payout",
+        "earnings_awaiting": "Awaiting transfer",
         "earnings_awaiting_deducted": "Deductions −{amount}",
         "earnings_deductions_carry": "Deductions left for a later payout {amount}",
         "earnings_received": "Received (last {n} payouts)",
         "earnings_split": "Food {food} · Commission −{commission} · VAT −{vat}",
-        "earnings_state_pending": "Awaiting payout",
-        "earnings_state_pending_on": "Awaiting payout · expected {date}",
+        "earnings_state_pending": "Awaiting transfer",
+        "earnings_state_pending_on": "Awaiting transfer · expected {date}",
         "earnings_state_processing": "In a payout period",
         "earnings_state_paid_out": "Paid",
         "earnings_state_held": "On hold",
@@ -1357,6 +1373,7 @@
         "banner_missing": "Still missing: {items}",
         "banner_action": "Complete now",
         "banner_toggle": "Show or hide",
+        "step_title": "{n}/{total} · {title}",
         "group_identity": "ID details",
         "group_id_document": "passport photo",
         "group_tax": "Tax",
@@ -1365,7 +1382,8 @@
         "group_pickup_address": "pickup address",
         "group_agreement": "Seller Agreement",
         "group_contact": "Contact and pickup address",
-        "form_hint": "Fill in what is still missing. SariKo keeps your ID and bank details private.",
+        "form_hint": "Fill in every section below, then tap Save: nothing is saved until all of them are filled. SariKo keeps your ID and bank details private.",
+        "check_red": "Not saved yet. Check the field in red.",
         "all_done": "Your seller profile is complete.",
         "label_id_expiry": "ID valid until",
         "hint_passport_validity": "Your passport must be valid for at least {months} more months.",
@@ -1379,12 +1397,55 @@
         "error_id_number": "A CCCD number has 12 digits",
         "error_id_expired": "This ID document has expired",
         "error_id_expiring": "Your passport must be valid for at least {months} more months",
-        "error_bank_holder": "The account must be in your own name, as above",
         "error_agree": "Tick all three boxes",
         "error_outdated": "The Seller Agreement was updated. Reload the page and sign again.",
         "error_missing_group": "Please also fill in: {items}",
         "error_location": "Pick the pickup address on the map",
-        "error_save": "Could not save. Check your connection and try again."
+        "error_save": "Could not save. Check your connection and try again.",
+        "edit_hint": "Change what you need, then tap Save. Sariko checks it before it applies.",
+        "review_title": "Changes for review",
+        "review_fields": "Sariko checks these before applying: {fields}.",
+        "review_bank": "Until then, payouts still go to your current account.",
+        "review_days": "Usually done within {n} working days.",
+        "review_back": "Back",
+        "review_send": "Send for review",
+        "request_sent": "Sent for review",
+        "request_pending": "Pending review",
+        "request_rejected": "Not approved: {reason}",
+        "request_title": "Pending changes",
+        "request_other_pending": "You already have a change waiting for review. Cancel it to send a new one.",
+        "request_sent_at": "Sent {time}",
+        "request_photo_missing": "New passport photo missing",
+        "request_add_photo": "Upload photo",
+        "request_cancel": "Cancel request",
+        "request_keep": "Keep request",
+        "request_cancelled": "Request cancelled",
+        "error_request_pending": "You already have a change waiting for review.",
+        "error_too_many_requests": "You have sent {limit} requests today. Try again tomorrow.",
+        "error_nothing_to_save": "You haven't changed anything.",
+        "error_id_document_required": "A name or passport change needs a new passport photo.",
+        "error_not_pending": "This request was already handled. Reload the page.",
+        "field_full_name": "Full name",
+        "field_date_of_birth": "Date of birth",
+        "field_nationality": "Nationality",
+        "field_id_type": "ID type",
+        "field_id_expiry_date": "ID valid until",
+        "field_residential_address": "Home address",
+        "field_email": "Email",
+        "field_tax_resident": "Tax residency",
+        "field_tax_code": "Tax code",
+        "field_bank_name": "Bank",
+        "field_bank_account_number": "Account number",
+        "field_bank_account_holder": "Account holder",
+        "review_tax": "Until then, tax is still worked out from your current details.",
+        "request_new_number": "New number {masked}",
+        "request_close": "Close",
+        "field_passport_photo": "Passport photo",
+        "request_photo_count": "{n} photo(s)",
+        "request_cancel_title": "Cancel request",
+        "request_cancel_text": "Your current details stay as they are.",
+        "field_id_number_passport": "Passport number",
+        "field_id_number_cccd": "CCCD number"
     },
     "seller_hours": {
         "page_title": "Opening hours",
@@ -1489,5 +1550,73 @@
             "admin_cancel": "Sariko cancelled the order",
             "payment_timeout": "Not paid in time"
         }
+    },
+    "paskulitan_page": {
+        "event_name": "Paskulitan 2026",
+        "credits_heading": "{amount} in SariKo credits",
+        "offer_vouchers": "{count} vouchers of {voucher}",
+        "offer_per_order": "One voucher per order",
+        "offer_any_seller": "Use them at any SariKo seller",
+        "voucher_dates": "Use them from {from} to {until}",
+        "wallet_desc": "Your vouchers go to My vouchers as soon as you sign up.",
+        "button_get_credits": "Get my credits",
+        "sign_in_prompt": "Already have a SariKo account?",
+        "link_sign_in": "Sign in",
+        "signed_in_as": "Signed in as {email}",
+        "done_heading": "Registration complete",
+        "done_vouchers": "{count} vouchers of {voucher} are in My vouchers",
+        "done_account": "Your SariKo account is ready to use",
+        "button_browse": "Browse dishes",
+        "button_register_another": "Register another person",
+        "off_heading": "Registration not open",
+        "off_desc": "You can still order from SariKo sellers.",
+        "full_heading": "No places left",
+        "full_desc": "You can still order from SariKo sellers.",
+        "error_already_registered": "This email is already registered for the credits.",
+        "error_email_taken": "This email already has a SariKo account. Sign in to get your credits.",
+        "error_email_invalid": "Please check the email address.",
+        "error_captcha": "Please try the check again.",
+        "error_network": "Could not connect. Please try again.",
+        "error_generic": "Something went wrong. Please try again.",
+        "error_load": "Could not load this page. Please try again."
+    },
+    "voucher_wallet": {
+        "state_not_yet": "From {date}",
+        "state_ready": "Ready to use",
+        "state_on_hold": "On hold for order {code}",
+        "state_used": "Used on order {code}",
+        "state_expired": "Expired: {date}",
+        "error_load": "Couldn't load your vouchers.",
+        "empty_heading": "No vouchers yet",
+        "empty_hint": "Vouchers from SariKo events show up here.",
+        "badge_expires": "Expires: {date}"
+    },
+    "voucher_activate": {
+        "start_heading": "Paskulitan credits",
+        "start_text": "Tap the button to add your vouchers to your SariKo account.",
+        "button_activate": "Activate my credits",
+        "done_heading": "Your SariKo credits",
+        "done_text": "Activated for {email}. Your vouchers are in My vouchers.",
+        "button_browse": "Browse dishes",
+        "invalid_heading": "Invalid link",
+        "invalid_text": "This link is not valid. If it came from our email, please contact support.",
+        "button_support": "Contact support",
+        "error_network": "Couldn't reach SariKo. Check your connection and try again."
+    },
+    "promo_push": {
+        "section_title": "Notifications",
+        "order_updates_label": "Order updates",
+        "promo_label": "Events and promotions",
+        "consent_text": "Send me notifications about SariKo events and promotions. I can turn them off at any time in my account.",
+        "device_off_hint": "Turn on notifications on this device to receive them.",
+        "invite_heading": "Get SariKo event news",
+        "button_turn_on": "Turn on",
+        "button_not_now": "Not now",
+        "toast_on": "Turned on",
+        "toast_blocked": "Notifications are blocked for SariKo in your browser settings.",
+        "toast_iphone": "On iPhone, add SariKo to your Home Screen first, then turn this on.",
+        "toast_unsupported": "This browser cannot receive notifications.",
+        "toast_too_often": "You changed this too often today. Try again tomorrow.",
+        "toast_failed": "Couldn't save. Please try again."
     }
 }

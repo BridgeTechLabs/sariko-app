@@ -59,6 +59,7 @@ export default {
 
 .categories {
     font-family: $sariko-font-family-secondary;
+    min-width: 0;   /* in the layout's flex row: shrink to the screen so the tabs scroll (BUGS #45) */
 }
 
 .category-active {

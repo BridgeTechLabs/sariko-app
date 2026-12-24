@@ -40,9 +40,13 @@ class SupabaseService:
         # connection is not safe for threads sharing it: two threads send their stream headers out of order
         # (StreamIDTooLowError), Supabase closes the connection with PROTOCOL_ERROR and every request on it fails
         # (LocalProtocolError, Broken pipe). HTTP/1.1 gives each request its own pooled connection. Storage (image
-        # uploads, signed URLs) is the other shared client the backend uses; auth / functions are never called here.
+        # uploads, signed URLs) and auth (admin create_user for /paskulitan) are the other shared clients; functions are
+        # never called here.
         self.client.postgrest.session._transport = _RetryOnDisconnectTransport(http2=False)
         self.client.storage.session._transport = _RetryOnDisconnectTransport(http2=False)
+        # ponytail: the one retry also resends POST admin/users; if the first one reached Supabase the guest sees
+        # "email already has an account" for the account just made (sign-in works). Rare; idempotency key if it shows up.
+        self.client.auth._http_client._transport = _RetryOnDisconnectTransport(http2=False)
         
         
 _service: Optional[SupabaseService] = None

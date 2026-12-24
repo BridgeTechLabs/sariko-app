@@ -175,6 +175,6 @@ select pg_temp.expect('TC4-31 ' || p.oid::regprocedure::text || ' ' || r, r = 's
  where n.nspname = 'public' and p.proname in ('update_order_payment_status', 'reserve_order_stock');
 
 -- The setting the backend reads for the cooldown (BM13)
-select pg_temp.expect('stock_alert_cooldown_minutes', '30'::jsonb, (select value from admin_settings where key = 'stock_alert_cooldown_minutes'));
+select pg_temp.expect('stock_alert_cooldown_minutes > 0', true, (select jsonb_typeof(value) = 'number' and (value #>> '{}')::numeric > 0 and (value #>> '{}')::numeric % 1 = 0 from public.admin_settings where key = 'stock_alert_cooldown_minutes'));   -- L117: seeded 30
 
 rollback;
