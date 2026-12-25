@@ -383,6 +383,11 @@ def test_tc15_holder_without_accents_matches(holder):
     assert client().post(P, json=body(bank={"bank_account_holder": holder})).status_code == 200
 
 
+def test_tc41_tax_code_required_and_format_checked():
+    _refused(body(tax={"tax_resident": True, "tax_code": "123"}), 400, "invalid_tax_code")
+    _refused(body(tax={"tax_resident": True, "tax_code": " "}), 400, "missing_field")
+
+
 def test_tc16_tax_and_consent():
     _refused(body(tax={"tax_resident": None}), 400, "missing_field")
     _refused(body(tax={"tax_code": None}), 400, "missing_field")

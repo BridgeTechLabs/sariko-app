@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from apis import admin_gateway as gw, seller_profile_completion as spc
+from core.seller_kyc import valid_tax_code
 from dao.dao_admin_config import DAOAdminConfig
 
 KEY = "gw_test_key_0123456789"
@@ -390,6 +391,20 @@ def test_tc28_tc38_bank_without_application(body):
     r = api.put(P, json=body)
     assert r.status_code == 409 and code(r) == "identity_required"
     assert DB.writes == [] and DB.apps == {}
+
+
+@pytest.mark.parametrize("value,ok", [("0312345678", True), ("0312345678-001", True), ("0312345678001", True), (" 0312345678 ", True),
+                                      ("123", False), ("031234567", False), ("abc1234567", False), ("0312345678-01", False)])
+def test_tc40_tax_code_format(value, ok):
+    assert valid_tax_code(value) is ok
+
+
+def test_tc41_admin_tax_code_required_and_format_checked():
+    with_app()
+    r = api.put(P, json={"tax": {"tax_resident": True, "tax_code": "123"}})
+    assert r.status_code == 400 and code(r) == "invalid_tax_code" and DB.writes == []
+    r = api.put(P, json={"tax": {"tax_resident": True, "tax_code": ""}})
+    assert r.status_code == 400 and code(r) == "missing_field" and DB.writes == []
 
 
 def test_join_row_keeps_its_values_when_seller_lacks_them():
