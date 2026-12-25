@@ -289,7 +289,7 @@ def test_tc22_case_or_spacing_of_the_same_name_is_no_change():
 
 def test_tc08_tax_both_places():
     with_app()
-    r = api.put(P, json={"tax": {"tax_resident": False, "tax_code": " 0312345678 "}})
+    r = api.put(P, json={"tax": {"tax_resident": False, "tax_code": " 0312345678 "}})   # develop: MST required, 10 or 13 digits
     assert r.status_code == 200 and r.json()["changed"] == ["tax_code", "tax_resident"]
     assert DB.apps[f"app-{SID}"]["tax_resident"] is False and DB.apps[f"app-{SID}"]["tax_code"] == "0312345678"
     assert DB.sellers[SID]["tax_resident"] is False and r.json()["tax"]["tax_resident"] is False
