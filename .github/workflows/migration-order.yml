@@ -1,6 +1,6 @@
-# A migration added by a PR must come after every migration already on the target branch: a lower number makes
-# supabase db push stop (PROD) or apply out of order (DEV). Only a warning until develop / main get branch protection
-# with this job as a required check.
+# Two migrations with the same number clash (the history keys on the number): red. A migration older than the target
+# branch's newest is fine, since DEV and PROD run db push --include-all (T265), but gets a warning so its author checks
+# it does not undo a newer migration. Only a warning until develop / main make this job a required check.
 on:
   pull_request:
     branches:
@@ -14,17 +14,26 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: New migrations come after the target branch's newest
+      - name: No two migrations share a number
         env:
           BASE: origin/${{ github.base_ref }}
         run: |
-          newest=$(git ls-tree --name-only "$BASE" backend/supabase/migrations/ | sed 's|.*/||' | sort | tail -1 | cut -c1-14)
+          base_files=$(git ls-tree --name-only "$BASE" backend/supabase/migrations/ | sed 's|.*/||')
+          newest=$(printf '%s\n' $base_files | sort | tail -1 | cut -c1-14)
+          added=$(git diff --name-only --diff-filter=A "$BASE"...HEAD -- backend/supabase/migrations | sed 's|.*/||')
           bad=0
-          for f in $(git diff --name-only --diff-filter=A "$BASE"...HEAD -- backend/supabase/migrations); do
-            n=$(basename "$f" | cut -c1-14)
-            if [[ ! "$n" > "$newest" ]]; then
-              echo "::error file=$f::$f: number $n is not after $newest, the newest migration on $BASE. Rename it to the current UTC time ($(date -u +%Y%m%d%H%M%S)_<name>.sql)."
-              bad=1
-            fi
+          if git diff --name-status "$BASE"...HEAD -- backend/supabase/migrations | grep -v '^A'; then echo "::error::a migration already on $BASE was renamed, edited or deleted: add a new one instead"; bad=1; fi
+          for f in $added; do
+            [[ "$f" =~ ^[0-9]{14}_[^/\ ]+\.sql$ ]] || { echo "::error::$f: name it <14-digit UTC time>_<name>.sql"; bad=1; }
+            on_base=0; for o in $base_files; do [ "$o" != "$f" ] || on_base=1; done
+            [ $on_base = 0 ] || continue   # already on the target branch (the PR is behind it)
+            n=${f:0:14}
+            for o in $base_files $added; do
+              if [ "$o" != "$f" ] && [ "${o:0:14}" = "$n" ]; then
+                echo "::error file=backend/supabase/migrations/$f::$f has the same number as $o. Rename it to the current UTC time ($(date -u +%Y%m%d%H%M%S)_<name>.sql)."
+                bad=1
+              fi
+            done
+            [[ "$n" > "$newest" ]] || echo "::warning file=backend/supabase/migrations/$f::$f is older than $newest, the newest on $BASE: it runs after it. Check it does not undo a newer migration."
           done
           exit $bad

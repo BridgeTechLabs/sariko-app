@@ -70,9 +70,11 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
+          # --include-all: every migration not yet in the history runs, older numbers too, like DEV (T265)
           cd backend
-          supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
-          supabase db push --db-url "$SUPABASE_DB_URL" --yes
+          dup=$(ls supabase/migrations | sed -n 's/^\([0-9]*\)_.*\.sql$/\1/p' | sort | uniq -d); [ -z "$dup" ] || { echo "::error::two migrations share the number $dup"; exit 1; }
+          supabase db push --db-url "$SUPABASE_DB_URL" --include-all --dry-run
+          supabase db push --db-url "$SUPABASE_DB_URL" --include-all --yes
 
       - name: Push the tested image
         env:
