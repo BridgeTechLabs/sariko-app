@@ -1,6 +1,6 @@
-# A migration added by a PR must come after every migration already on the target branch: a lower number makes
-# supabase db push stop (PROD) or apply out of order (DEV). Only a warning until develop / main get branch protection
-# with this job as a required check.
+# DEV and PROD run supabase db push with --include-all: a migration numbered before ones already applied still runs,
+# after them. That is safe unless both change the same table, function or constraint, so this job lists such
+# migrations for the reviewer (a warning, it does not fail). Two migrations with one number do fail.
 on:
   pull_request:
     branches:
@@ -14,17 +14,26 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: New migrations come after the target branch's newest
+      - name: List migrations that will run after newer ones
         env:
           BASE: origin/${{ github.base_ref }}
         run: |
-          newest=$(git ls-tree --name-only "$BASE" backend/supabase/migrations/ | sed 's|.*/||' | sort | tail -1 | cut -c1-14)
+          dir=backend/supabase/migrations
+          on_base=$(git ls-tree --name-only "$BASE" "$dir/" | sed 's|.*/||' | sort)
           bad=0
-          for f in $(git diff --name-only --diff-filter=A "$BASE"...HEAD -- backend/supabase/migrations); do
-            n=$(basename "$f" | cut -c1-14)
-            if [[ ! "$n" > "$newest" ]]; then
-              echo "::error file=$f::$f: number $n is not after $newest, the newest migration on $BASE. Rename it to the current UTC time ($(date -u +%Y%m%d%H%M%S)_<name>.sql)."
+          for f in $(git diff --name-only --diff-filter=A "$BASE"...HEAD -- "$dir"); do
+            name=$(basename "$f")
+            n=${name:0:14}
+            same=$(awk -v n="$n" -v name="$name" 'substr($0, 1, 14) == n && $0 != name' <<< "$on_base")
+            if [ -n "$same" ]; then
+              echo "::error file=$f::$name has the same number as $same on $BASE. Give it a new number."
               bad=1
+            fi
+            newer=$(awk -v n="$n" 'substr($0, 1, 14) > n' <<< "$on_base")
+            if [ -n "$newer" ]; then
+              echo "::warning file=$f::$name will run after newer migrations already on $BASE. Check that they do not change the same table, function or constraint (list in the job log)."
+              echo "$name will run after:"
+              echo "$newer" | sed 's/^/  /'
             fi
           done
           exit $bad

@@ -71,8 +71,8 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           cd backend
-          supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
-          supabase db push --db-url "$SUPABASE_DB_URL" --yes
+          supabase db push --db-url "$SUPABASE_DB_URL" --include-all --dry-run
+          supabase db push --db-url "$SUPABASE_DB_URL" --include-all --yes
 
       - name: Push the tested image
         env:
